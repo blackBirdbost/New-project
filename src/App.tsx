@@ -13,6 +13,8 @@ import AdminDashboard from "@/pages/admin/AdminDashboard";
 import StudentsPage from "@/pages/admin/StudentsPage";
 import SubjectsPage from "@/pages/admin/SubjectsPage";
 import ChaptersPage from "@/pages/admin/ChaptersPage";
+import QuestionsPage from "@/pages/admin/QuestionsPage";
+import QuestionFormPage from "@/pages/admin/QuestionFormPage";
 import ComingSoon from "@/pages/ComingSoon";
 import { studentNav, adminNav } from "@/config/navigation";
 import { AuthProvider } from "@/modules/authentication/AuthContext";
@@ -20,7 +22,7 @@ import RequireAuth from "@/modules/authentication/RequireAuth";
 
 // Pages that already have a real component; the rest show "Not built yet".
 const builtStudentPaths = ["/student", "/student/subjects"];
-const builtAdminPaths = ["/admin", "/admin/students", "/admin/subjects", "/admin/chapters"];
+const builtAdminPaths = ["/admin", "/admin/students", "/admin/subjects", "/admin/chapters", "/admin/questions"];
 
 export default function App() {
   return (
@@ -50,6 +52,9 @@ export default function App() {
             <Route path="subjects" element={<SubjectsPage />} />
             <Route path="subjects/:offeringId" element={<ChaptersPage />} />
             <Route path="chapters" element={<SubjectsPage />} />
+            <Route path="questions" element={<QuestionsPage />} />
+            <Route path="questions/new" element={<QuestionFormPage />} />
+            <Route path="questions/:questionId" element={<QuestionFormPage />} />
             {adminNav.filter((n) => !builtAdminPaths.includes(n.to)).map((n) => (
               <Route key={n.to} path={n.to.replace("/admin/", "")} element={<ComingSoon title={n.label} />} />
             ))}
