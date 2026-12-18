@@ -1,33 +1,48 @@
 import { useEffect, useState } from "react";
+import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
-import Badge from "@/components/ui/Badge";
-import EmptyState from "@/components/ui/EmptyState";
-import { checkSupabaseConnection } from "@/services/connectionCheck";
+import Spinner from "@/components/ui/Spinner";
+import { getAdminStats, type AdminStats } from "@/modules/students/studentService";
 
-// Values are "—" until they are calculated from real database records (Phase 12).
-const stats = ["Total students", "Pending approval", "Subjects", "Chapters", "Questions", "Examinations"];
+const cards: { key: keyof AdminStats; label: string }[] = [
+  { key: "students", label: "Total students" },
+  { key: "pending", label: "Pending approval" },
+  { key: "approved", label: "Approved" },
+  { key: "suspended", label: "Suspended" },
+  { key: "subjects", label: "Subjects" },
+  { key: "chapters", label: "Chapters" },
+];
 
 export default function AdminDashboard() {
-  const [connected, setConnected] = useState<boolean | null>(null);
+  const [stats, setStats] = useState<AdminStats | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    checkSupabaseConnection().then(setConnected);
+    getAdminStats().then(setStats).catch((e: unknown) => setError(e instanceof Error ? e.message : "Could not load statistics."));
   }, []);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-bold">Administration</h1>
-        {connected === null && <Badge>Checking database</Badge>}
-        {connected === true && <Badge tone="success">Supabase connected</Badge>}
-        {connected === false && <Badge tone="danger">Supabase not reachable</Badge>}
-      </div>
+      <h1 className="text-2xl font-bold">Administration</h1>
+
+      {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-bad">{error}</p>}
+      {!stats && !error && <Spinner label="Loading statistics" />}
+
+      {stats && stats.pending > 0 && (
+        <Card className="flex flex-wrap items-center justify-between gap-3 border-marker bg-marker/30">
+          <p className="font-semibold">{stats.pending} student{stats.pending === 1 ? "" : "s"} waiting for approval</p>
+          <Button to="/admin/students">Review</Button>
+        </Card>
+      )}
+
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        {stats.map((s) => (
-          <Card key={s}><p className="text-sm text-muted">{s}</p><p className="mt-1 font-display text-3xl font-bold">—</p></Card>
+        {cards.map(({ key, label }) => (
+          <Card key={key}>
+            <p className="text-sm text-muted">{label}</p>
+            <p className="mt-1 font-display text-3xl font-bold">{stats ? stats[key] : "—"}</p>
+          </Card>
         ))}
       </div>
-      <EmptyState title="Nothing to review" description="Pending student registrations will appear here once registration is live." />
     </div>
   );
 }
