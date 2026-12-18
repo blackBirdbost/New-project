@@ -9,6 +9,7 @@ import PendingApproval from "@/pages/PendingApproval";
 import NotFound from "@/pages/NotFound";
 import StudentDashboard from "@/pages/student/StudentDashboard";
 import MySubjectsPage from "@/pages/student/MySubjectsPage";
+import StudentResourcesPage from "@/pages/student/ResourcesPage";
 import AdminDashboard from "@/pages/admin/AdminDashboard";
 import StudentsPage from "@/pages/admin/StudentsPage";
 import SubjectsPage from "@/pages/admin/SubjectsPage";
@@ -16,14 +17,15 @@ import ChaptersPage from "@/pages/admin/ChaptersPage";
 import QuestionsPage from "@/pages/admin/QuestionsPage";
 import QuestionFormPage from "@/pages/admin/QuestionFormPage";
 import ImportPage from "@/pages/admin/ImportPage";
+import ResourcesPage from "@/pages/admin/ResourcesPage";
 import ComingSoon from "@/pages/ComingSoon";
 import { studentNav, adminNav } from "@/config/navigation";
 import { AuthProvider } from "@/modules/authentication/AuthContext";
 import RequireAuth from "@/modules/authentication/RequireAuth";
 
 // Pages that already have a real component; the rest show "Not built yet".
-const builtStudentPaths = ["/student", "/student/subjects"];
-const builtAdminPaths = ["/admin", "/admin/students", "/admin/subjects", "/admin/chapters", "/admin/questions", "/admin/import"];
+const builtStudentPaths = ["/student", "/student/subjects", "/student/resources"];
+const builtAdminPaths = ["/admin", "/admin/students", "/admin/subjects", "/admin/chapters", "/admin/questions", "/admin/import", "/admin/resources"];
 
 export default function App() {
   return (
@@ -40,6 +42,7 @@ export default function App() {
           <Route path="student" element={<StudentLayout />}>
             <Route index element={<StudentDashboard />} />
             <Route path="subjects" element={<MySubjectsPage />} />
+            <Route path="resources" element={<StudentResourcesPage />} />
             {studentNav.filter((n) => !builtStudentPaths.includes(n.to)).map((n) => (
               <Route key={n.to} path={n.to.replace("/student/", "")} element={<ComingSoon title={n.label} />} />
             ))}
@@ -57,6 +60,7 @@ export default function App() {
             <Route path="questions/new" element={<QuestionFormPage />} />
             <Route path="questions/:questionId" element={<QuestionFormPage />} />
             <Route path="import" element={<ImportPage />} />
+            <Route path="resources" element={<ResourcesPage />} />
             {adminNav.filter((n) => !builtAdminPaths.includes(n.to)).map((n) => (
               <Route key={n.to} path={n.to.replace("/admin/", "")} element={<ComingSoon title={n.label} />} />
             ))}
