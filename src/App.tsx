@@ -9,10 +9,14 @@ import PendingApproval from "@/pages/PendingApproval";
 import NotFound from "@/pages/NotFound";
 import StudentDashboard from "@/pages/student/StudentDashboard";
 import AdminDashboard from "@/pages/admin/AdminDashboard";
+import StudentsPage from "@/pages/admin/StudentsPage";
 import ComingSoon from "@/pages/ComingSoon";
 import { studentNav, adminNav } from "@/config/navigation";
 import { AuthProvider } from "@/modules/authentication/AuthContext";
 import RequireAuth from "@/modules/authentication/RequireAuth";
+
+// Admin pages that already have a real component; the rest show "Not built yet".
+const builtAdminPaths = ["/admin", "/admin/students"];
 
 export default function App() {
   return (
@@ -37,7 +41,8 @@ export default function App() {
         <Route element={<RequireAuth allow={["super_admin", "teacher"]} />}>
           <Route path="admin" element={<AdminLayout />}>
             <Route index element={<AdminDashboard />} />
-            {adminNav.filter((n) => n.to !== "/admin").map((n) => (
+            <Route path="students" element={<StudentsPage />} />
+            {adminNav.filter((n) => !builtAdminPaths.includes(n.to)).map((n) => (
               <Route key={n.to} path={n.to.replace("/admin/", "")} element={<ComingSoon title={n.label} />} />
             ))}
           </Route>
