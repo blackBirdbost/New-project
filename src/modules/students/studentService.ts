@@ -38,4 +38,4 @@ export async function getAdminStats(): Promise<AdminStats> {
   const { data, error } = await supabase.rpc("admin_dashboard_stats");
   if (error) throw new Error(error.message);
   return data as unknown as AdminStats;
-  }
+}
