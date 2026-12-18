@@ -8,15 +8,19 @@ import Register from "@/pages/Register";
 import PendingApproval from "@/pages/PendingApproval";
 import NotFound from "@/pages/NotFound";
 import StudentDashboard from "@/pages/student/StudentDashboard";
+import MySubjectsPage from "@/pages/student/MySubjectsPage";
 import AdminDashboard from "@/pages/admin/AdminDashboard";
 import StudentsPage from "@/pages/admin/StudentsPage";
+import SubjectsPage from "@/pages/admin/SubjectsPage";
+import ChaptersPage from "@/pages/admin/ChaptersPage";
 import ComingSoon from "@/pages/ComingSoon";
 import { studentNav, adminNav } from "@/config/navigation";
 import { AuthProvider } from "@/modules/authentication/AuthContext";
 import RequireAuth from "@/modules/authentication/RequireAuth";
 
-// Admin pages that already have a real component; the rest show "Not built yet".
-const builtAdminPaths = ["/admin", "/admin/students"];
+// Pages that already have a real component; the rest show "Not built yet".
+const builtStudentPaths = ["/student", "/student/subjects"];
+const builtAdminPaths = ["/admin", "/admin/students", "/admin/subjects", "/admin/chapters"];
 
 export default function App() {
   return (
@@ -32,7 +36,8 @@ export default function App() {
         <Route element={<RequireAuth allow={["student"]} />}>
           <Route path="student" element={<StudentLayout />}>
             <Route index element={<StudentDashboard />} />
-            {studentNav.filter((n) => n.to !== "/student").map((n) => (
+            <Route path="subjects" element={<MySubjectsPage />} />
+            {studentNav.filter((n) => !builtStudentPaths.includes(n.to)).map((n) => (
               <Route key={n.to} path={n.to.replace("/student/", "")} element={<ComingSoon title={n.label} />} />
             ))}
           </Route>
@@ -42,6 +47,9 @@ export default function App() {
           <Route path="admin" element={<AdminLayout />}>
             <Route index element={<AdminDashboard />} />
             <Route path="students" element={<StudentsPage />} />
+            <Route path="subjects" element={<SubjectsPage />} />
+            <Route path="subjects/:offeringId" element={<ChaptersPage />} />
+            <Route path="chapters" element={<SubjectsPage />} />
             {adminNav.filter((n) => !builtAdminPaths.includes(n.to)).map((n) => (
               <Route key={n.to} path={n.to.replace("/admin/", "")} element={<ComingSoon title={n.label} />} />
             ))}
