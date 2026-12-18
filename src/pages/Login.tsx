@@ -1,20 +1,46 @@
-import { Link } from "react-router-dom";
+import { useState, type FormEvent } from "react";
+import { Link, Navigate } from "react-router-dom";
 import AuthShell from "./AuthShell";
 import Button from "@/components/ui/Button";
+import Field, { inputClass } from "@/components/ui/Field";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/modules/authentication/AuthContext";
+import { homePathFor } from "@/types/auth";
 
 export default function Login() {
+  const { session, profile, roles, loading } = useAuth();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  if (!loading && session) {
+    return <Navigate to={profile?.account_status === "approved" ? homePathFor(roles) : "/pending"} replace />;
+  }
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    const { error: err } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+    setSubmitting(false);
+    if (err) setError("Incorrect email or password.");
+  };
+
   return (
     <AuthShell title="Log in" intro="Sign in with your email and password.">
-      {/* Placeholder form. Real authentication (Supabase Auth) is added in Phase 5. */}
-      <form className="space-y-4" onSubmit={(e) => e.preventDefault()}>
-        <label className="block text-sm font-semibold">Email
-          <input type="email" autoComplete="email" className="mt-1 w-full rounded-lg border border-line px-3 py-2.5 font-normal" />
-        </label>
-        <label className="block text-sm font-semibold">Password
-          <input type="password" autoComplete="current-password" className="mt-1 w-full rounded-lg border border-line px-3 py-2.5 font-normal" />
-        </label>
-        <Button type="submit" className="w-full" disabled>Log in</Button>
-        <p className="text-sm text-muted">Sign-in is switched on in Phase 5. No account yet? <Link to="/register" className="font-semibold text-ink">Register</Link></p>
+      <form className="space-y-4" onSubmit={submit} noValidate>
+        <Field label="Email">
+          <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
+        </Field>
+        <Field label="Password">
+          <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={inputClass} />
+        </Field>
+        {error && <p role="alert" className="text-sm text-bad">{error}</p>}
+        <Button type="submit" className="w-full" disabled={submitting || !email || !password}>
+          {submitting ? "Logging in" : "Log in"}
+        </Button>
+        <p className="text-sm text-muted">No account yet? <Link to="/register" className="font-semibold text-ink">Register</Link></p>
       </form>
     </AuthShell>
   );
