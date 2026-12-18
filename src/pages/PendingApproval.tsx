@@ -11,16 +11,19 @@ const messages = {
   suspended: { title: "Account suspended", text: "Your account is suspended. Contact your school administrator." },
 } as const;
 
+const notFound = { title: "Account not found", text: "We could not load your account. Log out and try again." };
+
 export default function PendingApproval() {
   const { session, profile, roles, loading, signOut } = useAuth();
   const navigate = useNavigate();
 
   if (loading) return <div className="grid place-items-center py-20"><Spinner /></div>;
   if (!session) return <Navigate to="/login" replace />;
-  if (profile?.account_status === "approved") return <Navigate to={homePathFor(roles)} replace />;
 
   const status = profile?.account_status;
-  const msg = status && status !== "approved" ? messages[status] : { title: "Account not found", text: "We could not load your account. Log out and try again." };
+  if (status === "approved") return <Navigate to={homePathFor(roles)} replace />;
+
+  const msg = status ? messages[status] : notFound;
 
   const logout = async () => {
     await signOut();
