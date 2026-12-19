@@ -3,6 +3,15 @@ import Logo from "@/components/Logo";
 import SidebarNav from "./SidebarNav";
 import { studentNav, studentBottomNav } from "@/config/navigation";
 
+// Short names for the phone bottom bar
+const shortLabels: Record<string, string> = {
+  "/student": "Home",
+  "/student/training": "Training",
+  "/student/examinations": "Exams",
+  "/student/results": "Results",
+  "/student/profile": "Profile",
+};
+
 export default function StudentLayout() {
   const bottom = studentNav.filter((n) => studentBottomNav.includes(n.to));
   return (
@@ -21,7 +30,7 @@ export default function StudentLayout() {
       <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-white md:hidden" aria-label="Quick navigation">
         {bottom.map(({ to, label, icon: Icon }) => (
           <NavLink key={to} to={to} end={to === "/student"} className={({ isActive }) => `flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${isActive ? "text-ink" : "text-muted"}`}>
-            <Icon size={20} aria-hidden /> {label.split(" ")[0]}
+            <Icon size={20} aria-hidden /> {shortLabels[to] ?? label}
           </NavLink>
         ))}
       </nav>
