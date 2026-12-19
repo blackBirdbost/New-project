@@ -32,6 +32,7 @@ export const adminNav: NavItem[] = [
   { label: "Training", to: "/admin/training", icon: Dumbbell },
   { label: "Examinations", to: "/admin/examinations", icon: Timer },
   { label: "Results", to: "/admin/results", icon: BarChart3 },
+  { label: "Grading", to: "/admin/grading", icon: ClipboardCheck },
   { label: "Certificates", to: "/admin/certificates", icon: Trophy },
   { label: "Analytics", to: "/admin/analytics", icon: TrendingUp },
   { label: "Audit logs", to: "/admin/audit", icon: ScrollText },
