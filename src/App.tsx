@@ -19,6 +19,8 @@ import QuestionsPage from "@/pages/admin/QuestionsPage";
 import QuestionFormPage from "@/pages/admin/QuestionFormPage";
 import ImportPage from "@/pages/admin/ImportPage";
 import ResourcesPage from "@/pages/admin/ResourcesPage";
+import ExaminationsPage from "@/pages/admin/ExaminationsPage";
+import ExamFormPage from "@/pages/admin/ExamFormPage";
 import ComingSoon from "@/pages/ComingSoon";
 import { studentNav, adminNav } from "@/config/navigation";
 import { AuthProvider } from "@/modules/authentication/AuthContext";
@@ -26,7 +28,10 @@ import RequireAuth from "@/modules/authentication/RequireAuth";
 
 // Pages that already have a real component; the rest show "Not built yet".
 const builtStudentPaths = ["/student", "/student/subjects", "/student/resources", "/student/training"];
-const builtAdminPaths = ["/admin", "/admin/students", "/admin/subjects", "/admin/chapters", "/admin/questions", "/admin/import", "/admin/resources"];
+const builtAdminPaths = [
+  "/admin", "/admin/students", "/admin/subjects", "/admin/chapters", "/admin/questions",
+  "/admin/import", "/admin/resources", "/admin/examinations",
+];
 
 export default function App() {
   return (
@@ -63,6 +68,9 @@ export default function App() {
             <Route path="questions/:questionId" element={<QuestionFormPage />} />
             <Route path="import" element={<ImportPage />} />
             <Route path="resources" element={<ResourcesPage />} />
+            <Route path="examinations" element={<ExaminationsPage />} />
+            <Route path="examinations/new" element={<ExamFormPage />} />
+            <Route path="examinations/:examId" element={<ExamFormPage />} />
             {adminNav.filter((n) => !builtAdminPaths.includes(n.to)).map((n) => (
               <Route key={n.to} path={n.to.replace("/admin/", "")} element={<ComingSoon title={n.label} />} />
             ))}
