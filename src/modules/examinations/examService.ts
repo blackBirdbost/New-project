@@ -115,6 +115,7 @@ export async function listPool(offeringId: string): Promise<PoolQuestion[]> {
     .from("questions")
     .select("id, statement, question_type, marks, difficulty, chapter_id, created_at, chapters!inner(title, sort_order, offering_id, archived_at)")
     .eq("status", "published")
+    .eq("purpose", "exam")
     .eq("chapters.offering_id", offeringId)
     .is("chapters.archived_at", null)
     .order("created_at", { ascending: true });
