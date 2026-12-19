@@ -11,6 +11,10 @@ import StudentDashboard from "@/pages/student/StudentDashboard";
 import MySubjectsPage from "@/pages/student/MySubjectsPage";
 import StudentResourcesPage from "@/pages/student/ResourcesPage";
 import TrainingPage from "@/pages/student/TrainingPage";
+import StudentExaminationsPage from "@/pages/student/ExaminationsPage";
+import ExamAttemptPage from "@/pages/student/ExamAttemptPage";
+import StudentResultsPage from "@/pages/student/ResultsPage";
+import ExamReviewPage from "@/pages/student/ExamReviewPage";
 import AdminDashboard from "@/pages/admin/AdminDashboard";
 import StudentsPage from "@/pages/admin/StudentsPage";
 import SubjectsPage from "@/pages/admin/SubjectsPage";
@@ -27,7 +31,10 @@ import { AuthProvider } from "@/modules/authentication/AuthContext";
 import RequireAuth from "@/modules/authentication/RequireAuth";
 
 // Pages that already have a real component; the rest show "Not built yet".
-const builtStudentPaths = ["/student", "/student/subjects", "/student/resources", "/student/training"];
+const builtStudentPaths = [
+  "/student", "/student/subjects", "/student/resources", "/student/training",
+  "/student/examinations", "/student/results",
+];
 const builtAdminPaths = [
   "/admin", "/admin/students", "/admin/subjects", "/admin/chapters", "/admin/questions",
   "/admin/import", "/admin/resources", "/admin/examinations",
@@ -50,6 +57,10 @@ export default function App() {
             <Route path="subjects" element={<MySubjectsPage />} />
             <Route path="resources" element={<StudentResourcesPage />} />
             <Route path="training" element={<TrainingPage />} />
+            <Route path="examinations" element={<StudentExaminationsPage />} />
+            <Route path="examinations/attempt/:attemptId" element={<ExamAttemptPage />} />
+            <Route path="results" element={<StudentResultsPage />} />
+            <Route path="results/:attemptId" element={<ExamReviewPage />} />
             {studentNav.filter((n) => !builtStudentPaths.includes(n.to)).map((n) => (
               <Route key={n.to} path={n.to.replace("/student/", "")} element={<ComingSoon title={n.label} />} />
             ))}
