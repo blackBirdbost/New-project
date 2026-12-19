@@ -10,6 +10,7 @@ import NotFound from "@/pages/NotFound";
 import StudentDashboard from "@/pages/student/StudentDashboard";
 import MySubjectsPage from "@/pages/student/MySubjectsPage";
 import StudentResourcesPage from "@/pages/student/ResourcesPage";
+import TrainingPage from "@/pages/student/TrainingPage";
 import AdminDashboard from "@/pages/admin/AdminDashboard";
 import StudentsPage from "@/pages/admin/StudentsPage";
 import SubjectsPage from "@/pages/admin/SubjectsPage";
@@ -24,7 +25,7 @@ import { AuthProvider } from "@/modules/authentication/AuthContext";
 import RequireAuth from "@/modules/authentication/RequireAuth";
 
 // Pages that already have a real component; the rest show "Not built yet".
-const builtStudentPaths = ["/student", "/student/subjects", "/student/resources"];
+const builtStudentPaths = ["/student", "/student/subjects", "/student/resources", "/student/training"];
 const builtAdminPaths = ["/admin", "/admin/students", "/admin/subjects", "/admin/chapters", "/admin/questions", "/admin/import", "/admin/resources"];
 
 export default function App() {
@@ -43,6 +44,7 @@ export default function App() {
             <Route index element={<StudentDashboard />} />
             <Route path="subjects" element={<MySubjectsPage />} />
             <Route path="resources" element={<StudentResourcesPage />} />
+            <Route path="training" element={<TrainingPage />} />
             {studentNav.filter((n) => !builtStudentPaths.includes(n.to)).map((n) => (
               <Route key={n.to} path={n.to.replace("/student/", "")} element={<ComingSoon title={n.label} />} />
             ))}
