@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
@@ -6,15 +7,26 @@ import { inputClass } from "@/components/ui/Field";
 import { listChapters, listOfferings, type Chapter, type Offering } from "@/modules/academics/academicsService";
 import { buildImportRows, formatHelp, templateCsv, type ImportError } from "@/modules/questions/csv";
 import { listImportErrors, listImports, runImport, type ImportRecord, type ImportResult } from "@/modules/questions/importService";
-import { typeLabels, type QuestionType } from "@/modules/questions/questionService";
+import { purposeHelp, purposeLabels, typeLabels, type Purpose, type QuestionType } from "@/modules/questions/questionService";
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? v[0] ?? null : v);
 
+interface Done {
+  result: ImportResult;
+  purpose: Purpose;
+  offeringId: string;
+  chapterId: string;
+}
+
 export default function ImportPage() {
+  const [params] = useSearchParams();
+  const startChapter = useRef<string | null>(params.get("chapter"));
+
   const [offerings, setOfferings] = useState<Offering[]>([]);
   const [chapters, setChapters] = useState<Chapter[]>([]);
-  const [offeringId, setOfferingId] = useState("");
+  const [purpose, setPurpose] = useState<Purpose>(params.get("purpose") === "exam" ? "exam" : "practice");
+  const [offeringId, setOfferingId] = useState(params.get("offering") ?? "");
   const [chapterId, setChapterId] = useState("");
   const [type, setType] = useState<QuestionType>("mcq");
   const [status, setStatus] = useState<"published" | "draft">("published");
@@ -26,7 +38,7 @@ export default function ImportPage() {
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<ImportResult | null>(null);
+  const [done, setDone] = useState<Done | null>(null);
 
   const [history, setHistory] = useState<ImportRecord[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -40,12 +52,20 @@ export default function ImportPage() {
   }, []);
 
   useEffect(() => {
-    setChapterId("");
     if (!offeringId) {
       setChapters([]);
+      setChapterId("");
       return;
     }
-    listChapters(offeringId).then((c) => setChapters(c.filter((x) => !x.archived_at))).catch((e) => setError(msg(e)));
+    listChapters(offeringId)
+      .then((c) => {
+        const list = c.filter((x) => !x.archived_at);
+        setChapters(list);
+        const wanted = startChapter.current;
+        startChapter.current = null;
+        setChapterId(wanted && list.some((x) => x.id === wanted) ? wanted : "");
+      })
+      .catch((e) => setError(msg(e)));
   }, [offeringId]);
 
   const groups = useMemo(() => {
@@ -93,12 +113,13 @@ export default function ImportPage() {
         setError(built.fatal);
         return;
       }
+      const withPurpose = built.rows.map((r) => ({ ...r, purpose }));
       setFilename(file.name);
-      setRows(built.rows);
-      setTotalRows(built.rows.length + built.errors.length);
+      setRows(withPurpose);
+      setTotalRows(withPurpose.length + built.errors.length);
       let all = [...built.errors];
-      if (built.rows.length > 0) {
-        const res = await runImport(chapterId, file.name, status, built.rows, true);
+      if (withPurpose.length > 0) {
+        const res = await runImport(chapterId, file.name, status, withPurpose, true);
         all = [...all, ...res.errors];
       }
       setErrors(all.sort((a, b) => a.row - b.row));
@@ -114,8 +135,8 @@ export default function ImportPage() {
     setBusy(true);
     setError(null);
     try {
-      const res = await runImport(chapterId, filename, status, rows, false);
-      setDone(res);
+      const result = await runImport(chapterId, filename, status, rows, false);
+      setDone({ result, purpose, offeringId, chapterId });
       reset();
       loadHistory();
     } catch (err) {
@@ -140,18 +161,49 @@ export default function ImportPage() {
   };
 
   const ready = !!chapterId;
+  const preview = rows.slice(0, 5).map((r) => String(r.statement ?? ""));
 
   return (
     <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-bold">CSV import</h1>
-        <p className="text-muted">Upload many questions at once. The whole file is imported only if every row is valid.</p>
+        <p className="text-muted">Upload up to 2000 questions at once. The whole file is imported only if every row is valid.</p>
       </div>
 
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-bad">{error}</p>}
 
+      {done && (
+        <Card className={`space-y-3 ${done.result.status === "completed" ? "border-ok bg-green-50" : "border-bad bg-red-50"}`}>
+          {done.result.status === "completed" ? (
+            <>
+              <p className="font-display text-lg font-bold">Imported {done.result.total} {purposeLabels[done.purpose].toLowerCase()} questions</p>
+              <div className="flex flex-wrap gap-2">
+                <Button to={`/admin/questions?offering=${done.offeringId}&chapter=${done.chapterId}&purpose=${done.purpose}`}>View in question bank</Button>
+                {done.purpose === "exam" && <Button variant="secondary" to="/admin/examinations">Go to examinations</Button>}
+                <Button variant="secondary" onClick={() => setDone(null)}>Import another file</Button>
+              </div>
+            </>
+          ) : (
+            <p className="text-sm text-bad">Import rejected: {done.result.errors[0]?.message ?? "an error occurred"}{done.result.errors[0] ? ` (row ${done.result.errors[0].row})` : ""}. Nothing was saved.</p>
+          )}
+        </Card>
+      )}
+
       <Card className="space-y-3">
-        <h2 className="text-lg font-bold">1. Choose where the questions go</h2>
+        <h2 className="text-lg font-bold">1. What are these questions for?</h2>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {(["practice", "exam"] as Purpose[]).map((p) => (
+            <button key={p} aria-pressed={purpose === p} onClick={() => { setPurpose(p); reset(); }}
+              className={`rounded-xl border p-3 text-left ${purpose === p ? "border-ink bg-ink-tint" : "border-line bg-white"}`}>
+              <p className="font-display font-bold">{purposeLabels[p]} questions</p>
+              <p className="text-sm text-muted">{purposeHelp[p]}</p>
+            </button>
+          ))}
+        </div>
+      </Card>
+
+      <Card className="space-y-3">
+        <h2 className="text-lg font-bold">2. Where do they go?</h2>
         <label className="block text-sm font-semibold">Subject
           <select className={inputClass} value={offeringId} onChange={(e) => { setOfferingId(e.target.value); reset(); }}>
             <option value="">Select a subject</option>
@@ -184,15 +236,15 @@ export default function ImportPage() {
       </Card>
 
       <Card className="space-y-3">
-        <h2 className="text-lg font-bold">2. Get the template</h2>
+        <h2 className="text-lg font-bold">3. Get the template</h2>
         <p className="text-sm text-muted">{formatHelp[type]}</p>
         <Button variant="secondary" onClick={downloadTemplate}>Download {typeLabels[type]} template</Button>
       </Card>
 
       <Card className="space-y-3">
-        <h2 className="text-lg font-bold">3. Upload and check</h2>
+        <h2 className="text-lg font-bold">4. Upload and check</h2>
         <input type="file" accept=".csv,text/csv" disabled={!ready || busy} onChange={onFile} className="block w-full text-sm" />
-        {!ready && <p className="text-sm text-muted">Choose a chapter first.</p>}
+        {!ready && <p className="text-sm text-muted">Choose a subject and chapter first.</p>}
         {busy && <p className="text-sm text-muted">Working...</p>}
 
         {checked && (
@@ -211,20 +263,19 @@ export default function ImportPage() {
                 </ul>
               </>
             ) : (
-              <p className="text-sm text-ok">All rows are valid.</p>
+              <>
+                <p className="text-sm text-ok">All rows are valid. First questions in the file:</p>
+                <ol className="list-decimal space-y-1 pl-5 text-sm">
+                  {preview.map((s, i) => <li key={i} className="line-clamp-2">{s}</li>)}
+                </ol>
+              </>
             )}
             <div className="flex flex-wrap gap-2">
-              <Button disabled={busy || errors.length > 0} onClick={confirmImport}>Import {rows.length} question{rows.length === 1 ? "" : "s"}</Button>
+              <Button disabled={busy || errors.length > 0} onClick={confirmImport}>
+                Import {rows.length} {purposeLabels[purpose].toLowerCase()} question{rows.length === 1 ? "" : "s"}
+              </Button>
               <Button variant="secondary" disabled={busy} onClick={reset}>Cancel</Button>
             </div>
-          </div>
-        )}
-
-        {done && (
-          <div role="status" className={`rounded-lg px-3 py-2 text-sm ${done.status === "completed" ? "bg-green-50 text-ok" : "bg-red-50 text-bad"}`}>
-            {done.status === "completed"
-              ? `Imported ${done.total} questions.`
-              : `Import rejected: ${done.errors[0]?.message ?? "an error occurred"}${done.errors[0] ? ` (row ${done.errors[0].row})` : ""}. Nothing was saved.`}
           </div>
         )}
       </Card>
@@ -256,4 +307,4 @@ export default function ImportPage() {
       </section>
     </div>
   );
-    }
+}
