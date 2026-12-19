@@ -25,6 +25,8 @@ import ImportPage from "@/pages/admin/ImportPage";
 import ResourcesPage from "@/pages/admin/ResourcesPage";
 import ExaminationsPage from "@/pages/admin/ExaminationsPage";
 import ExamFormPage from "@/pages/admin/ExamFormPage";
+import ResultsPage from "@/pages/admin/ResultsPage";
+import GradingPage from "@/pages/admin/GradingPage";
 import ComingSoon from "@/pages/ComingSoon";
 import { studentNav, adminNav } from "@/config/navigation";
 import { AuthProvider } from "@/modules/authentication/AuthContext";
@@ -37,7 +39,7 @@ const builtStudentPaths = [
 ];
 const builtAdminPaths = [
   "/admin", "/admin/students", "/admin/subjects", "/admin/chapters", "/admin/questions",
-  "/admin/import", "/admin/resources", "/admin/examinations",
+  "/admin/import", "/admin/resources", "/admin/examinations", "/admin/results", "/admin/grading",
 ];
 
 export default function App() {
@@ -82,6 +84,8 @@ export default function App() {
             <Route path="examinations" element={<ExaminationsPage />} />
             <Route path="examinations/new" element={<ExamFormPage />} />
             <Route path="examinations/:examId" element={<ExamFormPage />} />
+            <Route path="results" element={<ResultsPage />} />
+            <Route path="grading" element={<GradingPage />} />
             {adminNav.filter((n) => !builtAdminPaths.includes(n.to)).map((n) => (
               <Route key={n.to} path={n.to.replace("/admin/", "")} element={<ComingSoon title={n.label} />} />
             ))}
