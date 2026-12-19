@@ -7,14 +7,15 @@ import Card from "@/components/ui/Card";
 import { inputClass } from "@/components/ui/Field";
 import Spinner from "@/components/ui/Spinner";
 import {
-  getQuestion, saveQuestion, setQuestionStatus, typeLabels,
-  type Difficulty, type QStatus, type QuestionType, type SavePayload,
+  getQuestion, purposeHelp, purposeLabels, saveQuestion, setQuestionStatus, typeLabels,
+  type Difficulty, type Purpose, type QStatus, type QuestionType, type SavePayload,
 } from "@/modules/questions/questionService";
 
 const LABELS = ["A", "B", "C", "D"];
 
 interface FormState {
   type: QuestionType;
+  purpose: Purpose;
   statement: string;
   explanation: string;
   markingGuide: string;
@@ -29,7 +30,7 @@ interface FormState {
 }
 
 const emptyForm: FormState = {
-  type: "mcq", statement: "", explanation: "", markingGuide: "", marks: "1", difficulty: "medium",
+  type: "mcq", purpose: "practice", statement: "", explanation: "", markingGuide: "", marks: "1", difficulty: "medium",
   caseSensitive: false, partialMarks: false,
   options: { A: "", B: "", C: "", D: "" }, correct: "",
   answers: [{ blank: "1", text: "" }],
@@ -63,7 +64,7 @@ function buildPayload(f: FormState, status: QStatus): { payload: SavePayload } |
 
   return {
     payload: {
-      type: f.type, statement, explanation: f.explanation.trim(), marking_guide: f.markingGuide.trim(),
+      type: f.type, purpose: f.purpose, statement, explanation: f.explanation.trim(), marking_guide: f.markingGuide.trim(),
       marks, difficulty: f.difficulty, status,
       case_sensitive: f.caseSensitive, partial_marks: f.partialMarks,
       options: f.type === "mcq" ? options : [],
@@ -80,14 +81,14 @@ export default function QuestionFormPage() {
   const navigate = useNavigate();
   const offeringId = params.get("offering") ?? "";
   const [chapterId, setChapterId] = useState(params.get("chapter") ?? "");
-  const backPath = `/admin/questions?offering=${offeringId}&chapter=${chapterId}`;
 
-  const [f, setF] = useState<FormState>(emptyForm);
+  const [f, setF] = useState<FormState>({ ...emptyForm, purpose: params.get("purpose") === "exam" ? "exam" : "practice" });
   const [status, setStatus] = useState<QStatus>("draft");
   const [loading, setLoading] = useState(!isNew);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const backPath = `/admin/questions?offering=${offeringId}&chapter=${chapterId}&purpose=${f.purpose}`;
   const patch = (p: Partial<FormState>) => setF((prev) => ({ ...prev, ...p }));
 
   useEffect(() => {
@@ -103,7 +104,7 @@ export default function QuestionFormPage() {
         const options = { A: "", B: "", C: "", D: "" } as Record<string, string>;
         q.question_options.forEach((o) => { options[o.label] = o.option_text; });
         setF({
-          type: q.question_type, statement: q.statement, explanation: q.explanation ?? "",
+          type: q.question_type, purpose: q.purpose, statement: q.statement, explanation: q.explanation ?? "",
           markingGuide: q.marking_guide ?? "", marks: String(q.marks), difficulty: q.difficulty,
           caseSensitive: q.case_sensitive, partialMarks: q.partial_marks, options,
           correct: q.question_options.find((o) => o.is_correct)?.label ?? "",
@@ -164,6 +165,19 @@ export default function QuestionFormPage() {
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-bad">{error}</p>}
 
       <Card className="space-y-4">
+        <fieldset>
+          <legend className="text-sm font-semibold">This question is for</legend>
+          <div className="mt-1 grid grid-cols-2 gap-2">
+            {(["practice", "exam"] as Purpose[]).map((p) => (
+              <button key={p} type="button" aria-pressed={f.purpose === p} onClick={() => patch({ purpose: p })}
+                className={`rounded-lg border px-3 py-2 text-left min-h-[48px] ${f.purpose === p ? "border-ink bg-ink-tint" : "border-line bg-white"}`}>
+                <span className="font-semibold">{purposeLabels[p]}</span>
+              </button>
+            ))}
+          </div>
+          <p className="mt-1 text-sm text-muted">{purposeHelp[f.purpose]}</p>
+        </fieldset>
+
         <label className="block text-sm font-semibold">Question type
           <select className={inputClass} value={f.type} disabled={!isNew} onChange={(e) => patch({ type: e.target.value as QuestionType })}>
             {(Object.keys(typeLabels) as QuestionType[]).map((t) => <option key={t} value={t}>{typeLabels[t]}</option>)}
@@ -258,4 +272,4 @@ export default function QuestionFormPage() {
       </div>
     </div>
   );
-      }
+}
