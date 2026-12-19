@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 export type QuestionType = "mcq" | "fill_blank" | "matching" | "written";
 export type Difficulty = "easy" | "medium" | "hard";
 export type QStatus = "draft" | "published" | "archived";
+export type Purpose = "practice" | "exam";
 
 export const typeLabels: Record<QuestionType, string> = {
   mcq: "Multiple choice",
@@ -11,10 +12,17 @@ export const typeLabels: Record<QuestionType, string> = {
   written: "Written",
 };
 
+export const purposeLabels: Record<Purpose, string> = { practice: "Practice", exam: "Exam" };
+export const purposeHelp: Record<Purpose, string> = {
+  practice: "Untimed. Students practice these any time in the Training Center.",
+  exam: "Timed. Used only in examinations. Students never see these in practice.",
+};
+
 export interface QuestionSummary {
   id: string;
   chapter_id: string;
   question_type: QuestionType;
+  purpose: Purpose;
   statement: string;
   marks: number;
   difficulty: Difficulty;
@@ -33,6 +41,7 @@ export interface QuestionDetail extends QuestionSummary {
 
 export interface SavePayload {
   type: QuestionType;
+  purpose: Purpose;
   statement: string;
   explanation: string;
   marking_guide: string;
@@ -49,7 +58,7 @@ export interface SavePayload {
 export async function listQuestions(chapterId: string): Promise<QuestionSummary[]> {
   const { data, error } = await supabase
     .from("questions")
-    .select("id, chapter_id, question_type, statement, marks, difficulty, status")
+    .select("id, chapter_id, question_type, purpose, statement, marks, difficulty, status")
     .eq("chapter_id", chapterId)
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
