@@ -6,6 +6,8 @@ import Home from "@/pages/Home";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import PendingApproval from "@/pages/PendingApproval";
+import VerifyPage from "@/pages/VerifyPage";
+import CertificatePage from "@/pages/CertificatePage";
 import NotFound from "@/pages/NotFound";
 import StudentDashboard from "@/pages/student/StudentDashboard";
 import MySubjectsPage from "@/pages/student/MySubjectsPage";
@@ -15,6 +17,7 @@ import StudentExaminationsPage from "@/pages/student/ExaminationsPage";
 import ExamAttemptPage from "@/pages/student/ExamAttemptPage";
 import StudentResultsPage from "@/pages/student/ResultsPage";
 import ExamReviewPage from "@/pages/student/ExamReviewPage";
+import StudentCertificatesPage from "@/pages/student/CertificatesPage";
 import AdminDashboard from "@/pages/admin/AdminDashboard";
 import StudentsPage from "@/pages/admin/StudentsPage";
 import SubjectsPage from "@/pages/admin/SubjectsPage";
@@ -27,6 +30,7 @@ import ExaminationsPage from "@/pages/admin/ExaminationsPage";
 import ExamFormPage from "@/pages/admin/ExamFormPage";
 import ResultsPage from "@/pages/admin/ResultsPage";
 import GradingPage from "@/pages/admin/GradingPage";
+import AdminCertificatesPage from "@/pages/admin/CertificatesPage";
 import ComingSoon from "@/pages/ComingSoon";
 import { studentNav, adminNav } from "@/config/navigation";
 import { AuthProvider } from "@/modules/authentication/AuthContext";
@@ -35,11 +39,12 @@ import RequireAuth from "@/modules/authentication/RequireAuth";
 // Pages that already have a real component; the rest show "Not built yet".
 const builtStudentPaths = [
   "/student", "/student/subjects", "/student/resources", "/student/training",
-  "/student/examinations", "/student/results",
+  "/student/examinations", "/student/results", "/student/certificates",
 ];
 const builtAdminPaths = [
   "/admin", "/admin/students", "/admin/subjects", "/admin/chapters", "/admin/questions",
   "/admin/import", "/admin/resources", "/admin/examinations", "/admin/results", "/admin/grading",
+  "/admin/certificates",
 ];
 
 export default function App() {
@@ -51,6 +56,8 @@ export default function App() {
           <Route path="login" element={<Login />} />
           <Route path="register" element={<Register />} />
           <Route path="pending" element={<PendingApproval />} />
+          <Route path="verify" element={<VerifyPage />} />
+          <Route path="verify/:code" element={<VerifyPage />} />
         </Route>
 
         <Route element={<RequireAuth allow={["student"]} />}>
@@ -63,6 +70,8 @@ export default function App() {
             <Route path="examinations/attempt/:attemptId" element={<ExamAttemptPage />} />
             <Route path="results" element={<StudentResultsPage />} />
             <Route path="results/:attemptId" element={<ExamReviewPage />} />
+            <Route path="certificates" element={<StudentCertificatesPage />} />
+            <Route path="certificates/:id" element={<CertificatePage />} />
             {studentNav.filter((n) => !builtStudentPaths.includes(n.to)).map((n) => (
               <Route key={n.to} path={n.to.replace("/student/", "")} element={<ComingSoon title={n.label} />} />
             ))}
@@ -86,6 +95,8 @@ export default function App() {
             <Route path="examinations/:examId" element={<ExamFormPage />} />
             <Route path="results" element={<ResultsPage />} />
             <Route path="grading" element={<GradingPage />} />
+            <Route path="certificates" element={<AdminCertificatesPage />} />
+            <Route path="certificates/:id" element={<CertificatePage />} />
             {adminNav.filter((n) => !builtAdminPaths.includes(n.to)).map((n) => (
               <Route key={n.to} path={n.to.replace("/admin/", "")} element={<ComingSoon title={n.label} />} />
             ))}
