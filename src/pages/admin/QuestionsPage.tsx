@@ -7,7 +7,9 @@ import EmptyState from "@/components/ui/EmptyState";
 import { inputClass } from "@/components/ui/Field";
 import Spinner from "@/components/ui/Spinner";
 import { listChapters, listOfferings, type Chapter, type Offering } from "@/modules/academics/academicsService";
-import { listQuestions, typeLabels, type QStatus, type QuestionSummary } from "@/modules/questions/questionService";
+import {
+  listQuestions, purposeHelp, purposeLabels, typeLabels, type Purpose, type QStatus, type QuestionSummary,
+} from "@/modules/questions/questionService";
 
 type Tab = "active" | QStatus;
 const tabs: { key: Tab; label: string }[] = [
@@ -23,6 +25,7 @@ export default function QuestionsPage() {
   const [params, setParams] = useSearchParams();
   const offeringId = params.get("offering") ?? "";
   const chapterId = params.get("chapter") ?? "";
+  const purpose: Purpose = params.get("purpose") === "exam" ? "exam" : "practice";
 
   const [offerings, setOfferings] = useState<Offering[]>([]);
   const [chapters, setChapters] = useState<Chapter[]>([]);
@@ -30,6 +33,13 @@ export default function QuestionsPage() {
   const [tab, setTab] = useState<Tab>("active");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const update = (next: Record<string, string>) => {
+    const merged: Record<string, string> = { offering: offeringId, chapter: chapterId, purpose, ...next };
+    const clean: Record<string, string> = {};
+    Object.entries(merged).forEach(([k, v]) => { if (v) clean[k] = v; });
+    setParams(clean);
+  };
 
   useEffect(() => {
     listOfferings().then(setOfferings).catch((e) => setError(msg(e)));
@@ -40,9 +50,7 @@ export default function QuestionsPage() {
       setChapters([]);
       return;
     }
-    listChapters(offeringId)
-      .then((c) => setChapters(c.filter((x) => !x.archived_at)))
-      .catch((e) => setError(msg(e)));
+    listChapters(offeringId).then((c) => setChapters(c.filter((x) => !x.archived_at))).catch((e) => setError(msg(e)));
   }, [offeringId]);
 
   useEffect(() => {
@@ -51,10 +59,7 @@ export default function QuestionsPage() {
       return;
     }
     setLoading(true);
-    listQuestions(chapterId)
-      .then(setQuestions)
-      .catch((e) => setError(msg(e)))
-      .finally(() => setLoading(false));
+    listQuestions(chapterId).then(setQuestions).catch((e) => setError(msg(e))).finally(() => setLoading(false));
   }, [chapterId]);
 
   const groups = useMemo(() => {
@@ -66,8 +71,10 @@ export default function QuestionsPage() {
     return [...map.entries()];
   }, [offerings]);
 
-  const visible = questions.filter((q) => (tab === "active" ? q.status !== "archived" : q.status === tab));
-  const qs = `offering=${offeringId}&chapter=${chapterId}`;
+  const count = (p: Purpose) => questions.filter((q) => q.purpose === p && q.status !== "archived").length;
+  const mine = questions.filter((q) => q.purpose === purpose);
+  const visible = mine.filter((q) => (tab === "active" ? q.status !== "archived" : q.status === tab));
+  const qs = `offering=${offeringId}&chapter=${chapterId}&purpose=${purpose}`;
 
   return (
     <div className="space-y-4">
@@ -76,7 +83,7 @@ export default function QuestionsPage() {
 
       <Card className="grid gap-3 sm:grid-cols-2">
         <label className="block text-sm font-semibold">Subject
-          <select className={inputClass} value={offeringId} onChange={(e) => setParams(e.target.value ? { offering: e.target.value } : {})}>
+          <select className={inputClass} value={offeringId} onChange={(e) => update({ offering: e.target.value, chapter: "" })}>
             <option value="">Select a subject</option>
             {groups.map(([title, items]) => (
               <optgroup key={title} label={title}>
@@ -86,12 +93,7 @@ export default function QuestionsPage() {
           </select>
         </label>
         <label className="block text-sm font-semibold">Chapter
-          <select
-            className={inputClass}
-            value={chapterId}
-            disabled={!offeringId}
-            onChange={(e) => setParams(e.target.value ? { offering: offeringId, chapter: e.target.value } : { offering: offeringId })}
-          >
+          <select className={inputClass} value={chapterId} disabled={!offeringId} onChange={(e) => update({ chapter: e.target.value })}>
             <option value="">Select a chapter</option>
             {chapters.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
           </select>
@@ -104,6 +106,17 @@ export default function QuestionsPage() {
 
       {chapterId && (
         <>
+          <div className="grid grid-cols-2 gap-2" role="tablist" aria-label="Question purpose">
+            {(["practice", "exam"] as Purpose[]).map((p) => (
+              <button key={p} role="tab" aria-selected={purpose === p} onClick={() => update({ purpose: p })}
+                className={`rounded-xl border p-3 text-left ${purpose === p ? "border-ink bg-ink-tint" : "border-line bg-white"}`}>
+                <p className="font-display font-bold">{purposeLabels[p]} questions</p>
+                <p className="text-sm text-muted">{count(p)} active</p>
+              </button>
+            ))}
+          </div>
+          <p className="text-sm text-muted">{purposeHelp[purpose]}</p>
+
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="-mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
               {tabs.map((t) => (
@@ -112,13 +125,16 @@ export default function QuestionsPage() {
                 </button>
               ))}
             </div>
-            <Button to={`/admin/questions/new?${qs}`}>Add question</Button>
+            <div className="flex gap-2">
+              <Button variant="secondary" to={`/admin/import?${qs}`}>Import CSV</Button>
+              <Button to={`/admin/questions/new?${qs}`}>Add question</Button>
+            </div>
           </div>
 
           {loading ? (
             <Spinner label="Loading questions" />
           ) : visible.length === 0 ? (
-            <EmptyState title="No questions here" description="Add the first question for this chapter." />
+            <EmptyState title={`No ${purposeLabels[purpose].toLowerCase()} questions here`} description="Add one, or import many at once from a CSV file." />
           ) : (
             <div className="space-y-3">
               {visible.map((q) => (
@@ -140,4 +156,4 @@ export default function QuestionsPage() {
       )}
     </div>
   );
-            }
+}
