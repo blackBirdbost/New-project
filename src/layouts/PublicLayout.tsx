@@ -21,7 +21,7 @@ export default function PublicLayout() {
       <footer className="border-t border-line bg-white">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-sm text-muted sm:flex-row sm:justify-between">
           <span>© {new Date().getFullYear()} Smart Exam Training System</span>
-          <span className="flex gap-4"><Link to="/login" className="hover:text-ink">Log in</Link><Link to="/register" className="hover:text-ink">Register</Link></span>
+       <span className="flex gap-4"><Link to="/verify" className="hover:text-ink">Verify a certificate</Link><Link to="/login" className="hover:text-ink">Log in</Link><Link to="/register" className="hover:text-ink">Register</Link></span> 
         </div>
       </footer>
     </div>
