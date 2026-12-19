@@ -39,4 +39,4 @@ export const adminNav: NavItem[] = [
 ];
 
 // Short list for the student phone bottom bar.
-export const studentBottomNav = ["/student", "/student/training", "/student/examinations", "/student/results", "/student/profile"];
+export const studentBottomNav = ["/student", "/student/training", "/student/examinations", "/student/results"];
