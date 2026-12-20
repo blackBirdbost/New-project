@@ -18,6 +18,7 @@ import ExamAttemptPage from "@/pages/student/ExamAttemptPage";
 import StudentResultsPage from "@/pages/student/ResultsPage";
 import ExamReviewPage from "@/pages/student/ExamReviewPage";
 import StudentCertificatesPage from "@/pages/student/CertificatesPage";
+import ProgressPage from "@/pages/student/ProgressPage";
 import AdminDashboard from "@/pages/admin/AdminDashboard";
 import StudentsPage from "@/pages/admin/StudentsPage";
 import SubjectsPage from "@/pages/admin/SubjectsPage";
@@ -39,7 +40,7 @@ import RequireAuth from "@/modules/authentication/RequireAuth";
 // Pages that already have a real component; the rest show "Not built yet".
 const builtStudentPaths = [
   "/student", "/student/subjects", "/student/resources", "/student/training",
-  "/student/examinations", "/student/results", "/student/certificates",
+     "/student/examinations", "/student/results", "/student/certificates", "/student/progress", 
 ];
 const builtAdminPaths = [
   "/admin", "/admin/students", "/admin/subjects", "/admin/chapters", "/admin/questions",
@@ -71,6 +72,7 @@ export default function App() {
             <Route path="results" element={<StudentResultsPage />} />
             <Route path="results/:attemptId" element={<ExamReviewPage />} />
             <Route path="certificates" element={<StudentCertificatesPage />} />
+            <Route path="progress" element={<ProgressPage />} />
             <Route path="certificates/:id" element={<CertificatePage />} />
             {studentNav.filter((n) => !builtStudentPaths.includes(n.to)).map((n) => (
               <Route key={n.to} path={n.to.replace("/student/", "")} element={<ComingSoon title={n.label} />} />
