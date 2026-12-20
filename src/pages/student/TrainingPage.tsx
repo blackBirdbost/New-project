@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
@@ -22,10 +23,12 @@ export default function TrainingPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [params] = useSearchParams();
+  const startMode = params.get("mode");
+  const [mode, setMode] = useState<TrainingMode>(modes.includes(startMode as TrainingMode) ? (startMode as TrainingMode) : "chapter");
+  const [offeringId, setOfferingId] = useState(params.get("offering") ?? "");
+  const [chapterId, setChapterId] = useState(params.get("chapter") ?? "");
 
-  const [mode, setMode] = useState<TrainingMode>("chapter");
-  const [offeringId, setOfferingId] = useState("");
-  const [chapterId, setChapterId] = useState("");
   const [count, setCount] = useState(10);
   const [difficulty, setDifficulty] = useState("");
   const [types, setTypes] = useState<TType[]>(allTypes);
