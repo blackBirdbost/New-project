@@ -4,27 +4,33 @@ import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import EmptyState from "@/components/ui/EmptyState";
 import Spinner from "@/components/ui/Spinner";
-import { getMyTrainingStats, type TrainingStats } from "@/modules/training/trainingStats";
+import Recommendations from "@/modules/progress/Recommendations";
+import { getRecommendations, getSummary, type Recommendation, type Summary } from "@/modules/progress/progressService";
 import { historyChapter, historyTitle, listHistory, modeInfo, type HistoryRow } from "@/modules/training/trainingService";
 
 export default function StudentDashboard() {
-  const [stats, setStats] = useState<TrainingStats | null>(null);
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [recs, setRecs] = useState<Recommendation[]>([]);
   const [recent, setRecent] = useState<HistoryRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([getMyTrainingStats().then(setStats), listHistory().then((h) => setRecent(h.slice(0, 5)))])
+    Promise.all([
+      getSummary().then(setSummary),
+      getRecommendations().then(setRecs),
+      listHistory().then((h) => setRecent(h.slice(0, 5))),
+    ])
       .catch((e: unknown) => setError(e instanceof Error ? e.message : "Could not load your dashboard."))
       .finally(() => setLoading(false));
   }, []);
 
-  // Cards that need later phases show a dash instead of invented numbers.
+  const o = summary?.overall;
   const cards = [
-    { label: "Practice sessions", value: stats ? String(stats.sessions) : "—" },
-    { label: "Examinations completed", value: "—" },
-    { label: "Average practice score", value: stats?.averagePercentage != null ? `${stats.averagePercentage}%` : "—" },
-    { label: "Certificates", value: "—" },
+    { label: "Practice sessions", value: o ? String(o.training_sessions) : "—" },
+    { label: "Examinations completed", value: o ? String(o.exams_completed) : "—" },
+    { label: "Average exam score", value: o?.exam_average != null ? `${Math.round(o.exam_average)}%` : "—" },
+    { label: "Certificates", value: o ? String(o.certificates) : "—" },
   ];
 
   return (
@@ -41,6 +47,16 @@ export default function StudentDashboard() {
         ))}
       </div>
 
+      {recs.length > 0 && (
+        <section className="space-y-2">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg font-bold">Next steps for you</h2>
+            <Button to="/student/progress" variant="ghost">All progress</Button>
+          </div>
+          <Recommendations items={recs} limit={3} />
+        </section>
+      )}
+
       <section className="space-y-2">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-bold">Recent activity</h2>
@@ -48,15 +64,13 @@ export default function StudentDashboard() {
         </div>
         {loading && <Spinner label="Loading" />}
         {!loading && recent.length === 0 && (
-          <EmptyState title="No activity yet" description="Your recent practice sessions and examinations will appear here." />
+          <EmptyState title="No activity yet" description="Your recent practice sessions will appear here." />
         )}
         {recent.map((h) => (
           <Card key={h.id} className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="truncate font-semibold">{historyTitle(h)}{historyChapter(h) ? ` · ${historyChapter(h)}` : ""}</p>
-              <p className="text-sm text-muted">
-                {modeInfo[h.mode].label} · {h.completed_at ? new Date(h.completed_at).toLocaleDateString() : ""}
-              </p>
+              <p className="text-sm text-muted">{modeInfo[h.mode].label} · {h.completed_at ? new Date(h.completed_at).toLocaleDateString() : ""}</p>
             </div>
             <Badge tone={h.percentage >= 50 ? "success" : "danger"}>{Math.round(h.percentage)}%</Badge>
           </Card>
