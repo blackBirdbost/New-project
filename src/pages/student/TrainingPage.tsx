@@ -15,7 +15,7 @@ import {
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 const allTypes = Object.keys(tTypeLabels) as TType[];
-const counts = [5, 10, 20, 30];
+const counts = [5, 10, 20, 30, 50];
 
 export default function TrainingPage() {
   const [params] = useSearchParams();
@@ -128,7 +128,7 @@ export default function TrainingPage() {
         {!revision && (
           <div>
             <p className="text-sm font-semibold">How many questions?</p>
-            <div className="mt-1 grid grid-cols-4 gap-2">
+            <div className="mt-1 grid grid-cols-5 gap-2">
               {counts.map((n) => (
                 <button key={n} aria-pressed={count === n} onClick={() => setCount(n)}
                   className={`rounded-lg border py-2.5 font-semibold min-h-[44px] ${count === n ? "border-ink bg-ink text-white" : "border-line bg-white"}`}>
