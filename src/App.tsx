@@ -23,6 +23,7 @@ import ProgressPage from "@/pages/student/ProgressPage";
 import AdminDashboard from "@/pages/admin/AdminDashboard";
 import StudentsPage from "@/pages/admin/StudentsPage";
 import TeachersPage from "@/pages/admin/TeachersPage";
+import RolesPage from "@/pages/admin/RolesPage";
 import SubjectsPage from "@/pages/admin/SubjectsPage";
 import ChaptersPage from "@/pages/admin/ChaptersPage";
 import QuestionsPage from "@/pages/admin/QuestionsPage";
@@ -48,9 +49,9 @@ const builtStudentPaths = [
   "/student/certificates", "/student/progress",
 ];
 const builtAdminPaths = [
-  "/admin", "/admin/students", "/admin/teachers", "/admin/subjects", "/admin/chapters", "/admin/questions",
-  "/admin/import", "/admin/training", "/admin/resources", "/admin/examinations", "/admin/results", "/admin/grading",
-  "/admin/certificates", "/admin/parts",
+  "/admin", "/admin/students", "/admin/teachers", "/admin/roles", "/admin/subjects", "/admin/chapters",
+  "/admin/questions", "/admin/import", "/admin/training", "/admin/resources", "/admin/examinations",
+  "/admin/results", "/admin/grading", "/admin/certificates", "/admin/parts",
 ];
 
 export default function App() {
@@ -91,6 +92,7 @@ export default function App() {
             <Route index element={<AdminDashboard />} />
             <Route path="students" element={<StudentsPage />} />
             <Route path="teachers" element={<TeachersPage />} />
+            <Route path="roles" element={<RolesPage />} />
             <Route path="subjects" element={<SubjectsPage />} />
             <Route path="subjects/:offeringId" element={<ChaptersPage />} />
             <Route path="chapters" element={<SubjectsPage />} />
