@@ -10,6 +10,7 @@ export const studentNav: NavItem[] = [
   { label: "Dashboard", to: "/student", icon: LayoutDashboard },
   { label: "My subjects", to: "/student/subjects", icon: BookOpen },
   { label: "Training center", to: "/student/training", icon: Dumbbell },
+  { label: "Exam parts", to: "/student/exam-parts", icon: FileText },
   { label: "Examinations", to: "/student/examinations", icon: ClipboardCheck },
   { label: "My results", to: "/student/results", icon: BarChart3 },
   { label: "Learning resources", to: "/student/resources", icon: FileText },
