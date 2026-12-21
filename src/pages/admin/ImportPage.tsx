@@ -5,9 +5,9 @@ import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { inputClass } from "@/components/ui/Field";
 import { listChapters, listOfferings, type Chapter, type Offering } from "@/modules/academics/academicsService";
-import { buildImportRows, formatHelp, templateCsv, type ImportError } from "@/modules/questions/csv";
+import { buildImportRows, formatHelp, kindLabels, templateCsv, type ImportError, type ImportKind } from "@/modules/questions/csv";
 import { listImportErrors, listImports, runImport, type ImportRecord, type ImportResult } from "@/modules/questions/importService";
-import { purposeHelp, purposeLabels, typeLabels, type Purpose, type QuestionType } from "@/modules/questions/questionService";
+import { purposeHelp, purposeLabels, type Purpose } from "@/modules/questions/questionService";
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? v[0] ?? null : v);
@@ -28,7 +28,7 @@ export default function ImportPage() {
   const [purpose, setPurpose] = useState<Purpose>(params.get("purpose") === "exam" ? "exam" : "practice");
   const [offeringId, setOfferingId] = useState(params.get("offering") ?? "");
   const [chapterId, setChapterId] = useState("");
-  const [type, setType] = useState<QuestionType>("mcq");
+  const [type, setType] = useState<ImportKind>("mixed");
   const [status, setStatus] = useState<"published" | "draft">("published");
 
   const [filename, setFilename] = useState("");
@@ -222,8 +222,8 @@ export default function ImportPage() {
         </label>
         <div className="grid grid-cols-2 gap-3">
           <label className="block text-sm font-semibold">Question type
-            <select className={inputClass} value={type} onChange={(e) => { setType(e.target.value as QuestionType); reset(); }}>
-              {(Object.keys(typeLabels) as QuestionType[]).map((t) => <option key={t} value={t}>{typeLabels[t]}</option>)}
+            <select className={inputClass} value={type} onChange={(e) => { setType(e.target.value as ImportKind); reset(); }}>
+              {(Object.keys(kindLabels) as ImportKind[]).map((t) => <option key={t} value={t}>{kindLabels[t]}</option>)}
             </select>
           </label>
           <label className="block text-sm font-semibold">Import as
@@ -238,7 +238,7 @@ export default function ImportPage() {
       <Card className="space-y-3">
         <h2 className="text-lg font-bold">3. Get the template</h2>
         <p className="text-sm text-muted">{formatHelp[type]}</p>
-        <Button variant="secondary" onClick={downloadTemplate}>Download {typeLabels[type]} template</Button>
+        <Button variant="secondary" onClick={downloadTemplate}>Download {kindLabels[type]} template</Button>
       </Card>
 
       <Card className="space-y-3">
