@@ -34,6 +34,7 @@ import ResultsPage from "@/pages/admin/ResultsPage";
 import GradingPage from "@/pages/admin/GradingPage";
 import AdminCertificatesPage from "@/pages/admin/CertificatesPage";
 import PartsPage from "@/pages/admin/PartsPage";
+import TrainingAdminPage from "@/pages/admin/TrainingAdminPage";
 import ComingSoon from "@/pages/ComingSoon";
 import { studentNav, adminNav } from "@/config/navigation";
 import { AuthProvider } from "@/modules/authentication/AuthContext";
@@ -48,7 +49,7 @@ const builtStudentPaths = [
 const builtAdminPaths = [
   "/admin", "/admin/students", "/admin/subjects", "/admin/chapters", "/admin/questions",
   "/admin/import", "/admin/resources", "/admin/examinations", "/admin/results", "/admin/grading",
-  "/admin/certificates", "/admin/parts",
+  "/admin/certificates", "/admin/parts", "/admin/training",
 ];
 
 export default function App() {
@@ -95,6 +96,7 @@ export default function App() {
             <Route path="questions/new" element={<QuestionFormPage />} />
             <Route path="questions/:questionId" element={<QuestionFormPage />} />
             <Route path="import" element={<ImportPage />} />
+            <Route path="training" element={<TrainingAdminPage />} />
             <Route path="resources" element={<ResourcesPage />} />
             <Route path="examinations" element={<ExaminationsPage />} />
             <Route path="examinations/new" element={<ExamFormPage />} />
