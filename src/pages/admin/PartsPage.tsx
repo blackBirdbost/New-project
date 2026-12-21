@@ -179,8 +179,7 @@ export default function PartsPage() {
   };
 
   const preview = rows.slice(0, 3).map((r) => String(r.question ?? ""));
-  const selectedCategory = categories.find((c) => String(c.number) === category);
-
+  
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <div>
