@@ -1,6 +1,25 @@
+import { useEffect, useState } from "react";
 import { ArrowRight, Check, Facebook, Mail, Music2, Phone, Presentation, Send, Target } from "lucide-react";
 import { PrimaryLink } from "@/components/public/PublicParts";
 import { site } from "@/config/site";
+import { getSiteText } from "@/modules/site/siteService";
+
+interface Contact {
+  email: string;
+  phone: string;
+  tiktok: string;
+  telegram: string;
+  facebook: string;
+}
+
+// Used until the saved values load, or if they cannot be loaded.
+const fallback: Contact = {
+  email: site.contact.email,
+  phone: site.contact.phone,
+  tiktok: site.contact.tiktok,
+  telegram: site.contact.telegram,
+  facebook: site.contact.facebook,
+};
 
 const capabilities = [
   {
@@ -19,15 +38,41 @@ const capabilities = [
   },
 ];
 
-const contacts = [
-  { icon: Mail, label: "Email", value: site.contact.email, href: `mailto:${site.contact.email}` },
-  { icon: Phone, label: "Phone", value: site.contact.phone, href: site.contact.phoneHref },
-  { icon: Music2, label: "TikTok", value: "@aroon6957", href: site.contact.tiktok },
-  { icon: Send, label: "Telegram", value: "t.me/hk1432", href: site.contact.telegram },
-  { icon: Facebook, label: "Facebook", value: "Open our Facebook page", href: site.contact.facebook },
-];
+const shortLink = (url: string) => url.replace(/^https?:\/\//, "");
+
+function phoneLink(phone: string): string {
+  if (phone.startsWith("+")) return `tel:${phone.replace(/\s/g, "")}`;
+  const digits = phone.replace(/\D/g, "").replace(/^0/, "");
+  return `tel:+251${digits}`;
+}
 
 export default function AboutPage() {
+  const [contact, setContact] = useState<Contact>(fallback);
+
+  useEffect(() => {
+    getSiteText()
+      .then((t) => {
+        setContact({
+          email: t.contact_email || fallback.email,
+          phone: t.contact_phone || fallback.phone,
+          tiktok: t.contact_tiktok || fallback.tiktok,
+          telegram: t.contact_telegram || fallback.telegram,
+          facebook: t.contact_facebook || fallback.facebook,
+        });
+      })
+      .catch(() => {
+        // Keep the fallback values if the settings cannot be loaded.
+      });
+  }, []);
+
+  const contacts = [
+    { icon: Mail, label: "Email", value: contact.email, href: `mailto:${contact.email}` },
+    { icon: Phone, label: "Phone", value: contact.phone, href: phoneLink(contact.phone) },
+    { icon: Music2, label: "TikTok", value: shortLink(contact.tiktok), href: contact.tiktok },
+    { icon: Send, label: "Telegram", value: shortLink(contact.telegram), href: contact.telegram },
+    { icon: Facebook, label: "Facebook", value: "Open our Facebook page", href: contact.facebook },
+  ];
+
   return (
     <div className="mx-auto max-w-4xl px-4 pb-16 pt-10">
       <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-[#D71920]">
@@ -82,7 +127,7 @@ export default function AboutPage() {
                 className="flex items-center gap-4 py-4 hover:text-[#D71920]"
               >
                 <Icon size={20} className="shrink-0 text-[#D71920]" aria-hidden />
-                <span>
+                <span className="min-w-0 break-all">
                   <span className="font-semibold">{label}:</span> {value}
                 </span>
               </a>
