@@ -1,22 +1,13 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import EmptyState from "@/components/ui/EmptyState";
+import Spinner from "@/components/ui/Spinner";
 import Recommendations from "@/modules/progress/Recommendations";
 import { getRecommendations, getSummary, type Recommendation, type Summary } from "@/modules/progress/progressService";
 import { getMyProfile, photoUrl, type MyPlacement, type MyProfile } from "@/modules/profile/profileService";
 import { historyChapter, historyTitle, listHistory, modeInfo, type HistoryRow } from "@/modules/training/trainingService";
-
-const outlineBtn =
-  "inline-flex items-center justify-center rounded-xl border border-ink px-4 py-2 text-sm font-semibold text-ink hover:bg-ink hover:text-white";
-
-function StatCard({ label, value, accent = false }: { label: string; value: string; accent?: boolean }) {
-  return (
-    <div className="rounded-2xl border border-line bg-white p-4 sm:p-5">
-      <p className="text-sm font-medium text-muted">{label}</p>
-      <p className={`mt-3 text-3xl font-bold ${accent ? "text-brand" : "text-ink"}`}>{value}</p>
-    </div>
-  );
-}
 
 export default function StudentDashboard() {
   const [profile, setProfile] = useState<MyProfile | null>(null);
@@ -43,102 +34,77 @@ export default function StudentDashboard() {
 
   const o = summary?.overall;
   const name = profile?.full_name ?? "Student";
-  const initials =
-    name.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "?";
+  const initials = name.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "?";
   const photo = profile?.photo_path ? photoUrl(profile.photo_path) : null;
   const placementText = placement.grade
     ? `Grade ${placement.grade}${placement.stream ? ` · ${placement.stream}` : ""}`
     : "Grade not assigned yet";
-  const average = o?.exam_average != null ? Math.round(o.exam_average) : null;
+
+  const cards = [
+    { label: "Practice sessions", value: o ? String(o.training_sessions) : "—" },
+    { label: "Examinations completed", value: o ? String(o.exams_completed) : "—" },
+    { label: "Average exam score", value: o?.exam_average != null ? `${Math.round(o.exam_average)}%` : "—" },
+    { label: "Certificates", value: o ? String(o.certificates) : "—" },
+  ];
 
   return (
-    <div className="space-y-8">
-      <h1 className="text-3xl font-bold text-ink">Dashboard</h1>
-
-      {error && <p role="alert" className="rounded-2xl bg-brand-tint px-4 py-3 text-sm text-brand">{error}</p>}
+    <div className="space-y-6">
+      <h1 className="text-2xl font-bold">Dashboard</h1>
+      {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-bad">{error}</p>}
 
       {/* Profile */}
-      <section className="flex items-center justify-between gap-4 rounded-2xl border border-line bg-white p-5">
-        <div className="flex min-w-0 items-center gap-4">
-          {photo ? (
-            <img src={photo} alt="" className="h-16 w-16 shrink-0 rounded-2xl object-cover" />
-          ) : (
-            <div
-              aria-hidden
-              className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-ink text-lg font-bold text-white"
-            >
-              {initials}
-            </div>
-          )}
-          <div className="min-w-0">
-            <p className="truncate text-lg font-bold text-ink">{name}</p>
-            <p className="truncate text-sm text-muted">{placementText}</p>
-            <p className="truncate text-sm text-muted">{profile?.school_name ?? "Aroon Accadamy"}</p>
+      <Card className="flex items-center gap-4">
+        {photo ? (
+          <img src={photo} alt="" className="h-14 w-14 shrink-0 rounded-full object-cover" />
+        ) : (
+          <div aria-hidden className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-ink-tint font-display text-lg font-bold text-ink">
+            {initials}
           </div>
+        )}
+        <div className="min-w-0">
+          <p className="truncate font-display text-lg font-bold">{name}</p>
+          <p className="truncate text-sm text-muted">{placementText}</p>
+          <p className="truncate text-sm text-muted">{profile?.school_name ?? "Aroon Accadamy"}</p>
         </div>
-        <Link to="/student/profile" className="shrink-0 text-sm font-semibold text-brand">
-          Edit
-        </Link>
-      </section>
+      </Card>
 
-      {/* Stats */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Practice sessions" value={o ? String(o.training_sessions) : "—"} />
-        <StatCard label="Examinations completed" value={o ? String(o.exams_completed) : "—"} />
-        <StatCard label="Average exam score" value={average == null ? "—" : `${average}%`} accent />
-        <StatCard label="Certificates" value={o ? String(o.certificates) : "—"} />
+        {cards.map((c) => (
+          <Card key={c.label}>
+            <p className="text-sm text-muted">{c.label}</p>
+            <p className="mt-1 font-display text-3xl font-bold">{c.value}</p>
+          </Card>
+        ))}
       </div>
 
-      {/* Next steps */}
-      <section className="space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-xl font-bold text-ink">Next steps for you</h2>
-          <Link to="/student/progress" className="inline-flex items-center gap-1 text-sm font-semibold text-brand">
-            All progress <ArrowRight size={16} aria-hidden />
-          </Link>
-        </div>
-        {loading && <p className="text-sm text-muted">Loading…</p>}
-        {!loading && recs.length === 0 && (
-          <p className="rounded-2xl border border-line bg-white p-5 text-sm text-muted">
-            Practice a chapter to get your next steps.
-          </p>
-        )}
-        <Recommendations items={recs} limit={3} />
-      </section>
+      {recs.length > 0 && (
+        <section className="space-y-2">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg font-bold">Next steps for you</h2>
+            <Button to="/student/progress" variant="ghost">All progress</Button>
+          </div>
+          <Recommendations items={recs} limit={3} />
+        </section>
+      )}
 
-      {/* Recent activity */}
-      <section className="space-y-4">
+      <section className="space-y-2">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-xl font-bold text-ink">Recent activity</h2>
-          <Link to="/student/training" className={outlineBtn}>Practice now</Link>
+          <h2 className="text-lg font-bold">Recent activity</h2>
+          <Button to="/student/training" variant="secondary">Practice now</Button>
         </div>
-
+        {loading && <Spinner label="Loading" />}
         {!loading && recent.length === 0 && (
-          <p className="rounded-2xl border border-line bg-white p-5 text-sm text-muted">
-            Your recent practice sessions will appear here.
-          </p>
+          <EmptyState title="No activity yet" description="Your recent practice sessions will appear here." />
         )}
-
-        {recent.length > 0 && (
-          <ul className="divide-y divide-line rounded-2xl border border-line bg-white">
-            {recent.map((h) => (
-              <li key={h.id} className="flex items-center justify-between gap-3 p-4">
-                <div className="min-w-0">
-                  <p className="truncate font-semibold text-ink">
-                    {historyTitle(h)}
-                    {historyChapter(h) ? ` · ${historyChapter(h)}` : ""}
-                  </p>
-                  <p className="text-sm text-muted">
-                    {modeInfo[h.mode].label} · {h.completed_at ? new Date(h.completed_at).toLocaleDateString() : ""}
-                  </p>
-                </div>
-                <span className={`shrink-0 text-base font-bold ${h.percentage >= 50 ? "text-ok" : "text-brand"}`}>
-                  {Math.round(h.percentage)}%
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+        {recent.map((h) => (
+          <Card key={h.id} className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="truncate font-semibold">{historyTitle(h)}{historyChapter(h) ? ` · ${historyChapter(h)}` : ""}</p>
+              <p className="text-sm text-muted">{modeInfo[h.mode].label} · {h.completed_at ? new Date(h.completed_at).toLocaleDateString() : ""}</p>
+            </div>
+            <Badge tone={h.percentage >= 50 ? "success" : "danger"}>{Math.round(h.percentage)}%</Badge>
+          </Card>
+        ))}
       </section>
     </div>
   );
