@@ -9,6 +9,9 @@ import { getSiteText } from "@/modules/site/siteService";
 const DEFAULT_SLOGAN = "The Only Purpose of Studying is to Be a Problem Solver";
 const DEFAULT_HIGHLIGHT = "Problem Solver";
 
+// Any saved text containing this is treated as an unfinished placeholder and is ignored.
+const PLACEHOLDER = /your new slogan/i;
+
 const pills = [
   { icon: FileText, label: "Practice Tests" },
   { icon: Timer, label: "Timed Exams" },
@@ -35,8 +38,10 @@ export default function Home() {
   useEffect(() => {
     getSiteText()
       .then((text) => {
-        if (text.home_slogan) setSlogan(text.home_slogan);
-        if (text.home_slogan_highlight) setHighlight(text.home_slogan_highlight);
+        const s = text.home_slogan?.trim();
+        const h = text.home_slogan_highlight?.trim();
+        if (s && !PLACEHOLDER.test(s)) setSlogan(s);
+        if (h && !PLACEHOLDER.test(h)) setHighlight(h);
       })
       .catch(() => {
         // Keep the default slogan if the text cannot be loaded.
