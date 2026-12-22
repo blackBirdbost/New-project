@@ -43,6 +43,7 @@ import PartsPage from "@/pages/admin/PartsPage";
 import TrainingAdminPage from "@/pages/admin/TrainingAdminPage";
 import AnalyticsPage from "@/pages/admin/AnalyticsPage";
 import SettingsPage from "@/pages/admin/SettingsPage";
+import AuditPage from "@/pages/admin/AuditPage";
 import ComingSoon from "@/pages/ComingSoon";
 import { studentNav, adminNav } from "@/config/navigation";
 import { AuthProvider } from "@/modules/authentication/AuthContext";
@@ -58,7 +59,7 @@ const builtAdminPaths = [
   "/admin", "/admin/students", "/admin/teachers", "/admin/roles", "/admin/grades", "/admin/subjects",
   "/admin/chapters", "/admin/questions", "/admin/import", "/admin/training", "/admin/resources",
   "/admin/examinations", "/admin/results", "/admin/grading", "/admin/certificates", "/admin/parts",
-  "/admin/analytics", "/admin/settings",
+  "/admin/analytics", "/admin/settings", "/admin/audit",
 ];
 
 export default function App() {
@@ -122,6 +123,7 @@ export default function App() {
             <Route path="parts" element={<PartsPage />} />
             <Route path="analytics" element={<AnalyticsPage />} />
             <Route path="settings" element={<SettingsPage />} />
+            <Route path="audit" element={<AuditPage />} />
             <Route path="certificates/:id" element={<CertificatePage />} />
             {adminNav.filter((n) => !builtAdminPaths.includes(n.to)).map((n) => (
               <Route key={n.to} path={n.to.replace("/admin/", "")} element={<ComingSoon title={n.label} />} />
