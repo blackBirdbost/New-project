@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { ChevronDown, Play, Shuffle, Target } from "lucide-react";
 import { listMySubjects, type MySubject } from "@/modules/academics/academicsService";
 import TrainingResult from "@/modules/training/TrainingResult";
 import TrainingRunner from "@/modules/training/TrainingRunner";
@@ -13,7 +14,7 @@ const allTypes = Object.keys(tTypeLabels) as TType[];
 const counts = [5, 10, 20, 30, 50];
 
 const field =
-  "w-full rounded-full border-2 border-mint-dark bg-white px-5 py-3.5 text-base text-forest-ink focus:border-forest focus:outline-none disabled:opacity-60";
+  "h-14 w-full rounded-xl border border-line bg-white px-4 text-base text-ink focus:border-ink focus:outline-none disabled:bg-page disabled:text-muted";
 
 export default function TrainingPage() {
   const [params] = useSearchParams();
@@ -89,15 +90,19 @@ export default function TrainingPage() {
   if (review) return <TrainingResult review={review} onClose={() => setReview(null)} />;
 
   return (
-    <div className="rounded-[32px] bg-mint-bg p-5 font-lexend text-forest-ink sm:p-7">
-      <h1 className="text-3xl font-bold">Practice</h1>
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold text-ink">Practice</h1>
+        <p className="mt-2 text-muted">Customize your training session by subject, chapter, and question count.</p>
+      </div>
 
-      <div className="mt-6 space-y-5">
-        {error && <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-bad">{error}</p>}
-        {loading && <p className="text-sm text-forest-muted">Loading subjects…</p>}
+      {error && <p role="alert" className="rounded-2xl bg-brand-tint px-4 py-3 text-sm text-brand">{error}</p>}
+      {loading && <p className="text-sm text-muted">Loading subjects…</p>}
 
+      {/* Practice form */}
+      <div className="space-y-5 rounded-2xl border border-line bg-white p-5 sm:p-6">
         <label className="block space-y-2">
-          <span className="text-base font-bold">Subject</span>
+          <span className="text-base font-bold text-ink">Subject</span>
           <select
             className={field}
             value={offeringId}
@@ -109,7 +114,7 @@ export default function TrainingPage() {
         </label>
 
         <label className="block space-y-2">
-          <span className="text-base font-bold">Chapter</span>
+          <span className="text-base font-bold text-ink">Chapter</span>
           <select
             className={field}
             value={chapterId}
@@ -123,7 +128,7 @@ export default function TrainingPage() {
 
         {!revision && (
           <div className="space-y-3">
-            <p className="text-base font-bold">How many questions?</p>
+            <p className="text-base font-bold text-ink">How many questions?</p>
             <div className="grid grid-cols-5 gap-2">
               {counts.map((n) => (
                 <button
@@ -131,10 +136,8 @@ export default function TrainingPage() {
                   type="button"
                   aria-pressed={count === n}
                   onClick={() => setCount(n)}
-                  className={`aspect-square rounded-full border-2 text-lg font-bold transition ${
-                    count === n
-                      ? "border-forest-deep bg-forest-deep text-sun"
-                      : "border-forest-deep bg-white text-forest-ink"
+                  className={`h-14 rounded-xl border text-lg font-bold transition ${
+                    count === n ? "border-brand bg-brand text-white" : "border-line bg-white text-ink hover:border-ink"
                   }`}
                 >
                   {n}
@@ -148,48 +151,27 @@ export default function TrainingPage() {
           type="button"
           disabled={busy}
           onClick={() => start("subject")}
-          className="w-full rounded-full bg-forest py-4 text-lg font-bold text-white transition hover:bg-forest-deep disabled:opacity-60"
+          className="flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-brand text-lg font-bold text-white transition hover:bg-brand-dark disabled:opacity-60"
         >
+          <Play size={18} className="fill-current" aria-hidden />
           {busy ? "Preparing…" : "Start practice"}
         </button>
-
-        <div className="grid grid-cols-2 gap-3">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => start("random")}
-            className="rounded-[28px] bg-mint p-5 text-left transition hover:brightness-95 disabled:opacity-60"
-          >
-            <p className="text-lg font-bold text-forest-ink">Random mix</p>
-            <p className="mt-1 text-sm text-forest-muted">All your subjects</p>
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => start("weak")}
-            className={`rounded-[28px] bg-sun-soft p-5 text-left transition hover:brightness-95 disabled:opacity-60 ${
-              suggested === "weak" ? "ring-4 ring-forest" : ""
-            }`}
-          >
-            <p className="text-lg font-bold text-forest-ink">My weak questions</p>
-            <p className="mt-1 text-sm text-forest-muted">Ones you got wrong</p>
-          </button>
-        </div>
 
         <div>
           <button
             type="button"
             onClick={() => setShowMore((v) => !v)}
             aria-expanded={showMore}
-            className="text-sm font-semibold text-forest underline underline-offset-4"
+            className="inline-flex items-center gap-1 text-base font-semibold text-brand"
           >
-            {showMore ? "Hide options" : "More options"}
+            More options
+            <ChevronDown size={18} aria-hidden className={`transition ${showMore ? "rotate-180" : ""}`} />
           </button>
 
           {showMore && (
-            <div className="mt-4 space-y-4 rounded-[24px] bg-white p-5">
+            <div className="mt-4 space-y-4 rounded-xl border border-line bg-page p-4">
               <label className="block space-y-2">
-                <span className="text-sm font-bold">Difficulty</span>
+                <span className="text-sm font-bold text-ink">Difficulty</span>
                 <select className={field} value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
                   <option value="">Any</option>
                   <option value="easy">Easy</option>
@@ -199,12 +181,12 @@ export default function TrainingPage() {
               </label>
 
               <fieldset className="space-y-2">
-                <legend className="text-sm font-bold">Question types</legend>
+                <legend className="text-sm font-bold text-ink">Question types</legend>
                 {allTypes.map((t) => (
-                  <label key={t} className="flex items-center gap-3 text-sm">
+                  <label key={t} className="flex items-center gap-3 text-sm text-ink">
                     <input
                       type="checkbox"
-                      className="h-5 w-5 accent-forest"
+                      className="h-5 w-5 accent-brand"
                       checked={types.includes(t)}
                       onChange={() => toggleType(t)}
                     />
@@ -213,10 +195,10 @@ export default function TrainingPage() {
                 ))}
               </fieldset>
 
-              <label className="flex items-start gap-3 text-sm">
+              <label className="flex items-start gap-3 text-sm text-ink">
                 <input
                   type="checkbox"
-                  className="mt-0.5 h-5 w-5 accent-forest"
+                  className="mt-0.5 h-5 w-5 accent-brand"
                   checked={revision}
                   onChange={(e) => {
                     setRevision(e.target.checked);
@@ -228,11 +210,46 @@ export default function TrainingPage() {
             </div>
           )}
         </div>
-
-        <p className="text-center text-xs text-forest-muted">
-          Your result appears when you submit. It is not kept on this page after you leave.
-        </p>
       </div>
+
+      {/* Quick start */}
+      <div className="space-y-4">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => start("random")}
+          className="flex w-full flex-col items-start gap-3 rounded-2xl border border-line bg-white p-5 text-left transition hover:border-ink disabled:opacity-60"
+        >
+          <span className="grid h-11 w-11 place-items-center rounded-xl bg-page text-ink">
+            <Shuffle size={20} aria-hidden />
+          </span>
+          <span>
+            <span className="block text-lg font-bold text-ink">Random mix</span>
+            <span className="block text-sm text-muted">Questions from all your subjects</span>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => start("weak")}
+          className={`flex w-full flex-col items-start gap-3 rounded-2xl border bg-white p-5 text-left transition hover:border-brand disabled:opacity-60 ${
+            suggested === "weak" ? "border-brand" : "border-line"
+          }`}
+        >
+          <span className="grid h-11 w-11 place-items-center rounded-xl bg-brand-tint text-brand">
+            <Target size={20} aria-hidden />
+          </span>
+          <span>
+            <span className="block text-lg font-bold text-ink">My weak questions</span>
+            <span className="block text-sm text-muted">Ones you got wrong before</span>
+          </span>
+        </button>
+      </div>
+
+      <p className="text-center text-xs text-muted">
+        Your result appears when you submit. It is not kept on this page after you leave.
+      </p>
     </div>
   );
 }
