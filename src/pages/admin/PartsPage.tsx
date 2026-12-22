@@ -6,7 +6,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import { inputClass } from "@/components/ui/Field";
 import Spinner from "@/components/ui/Spinner";
 import { listOfferings, type Offering } from "@/modules/academics/academicsService";
-import { COMMON, gradeOptions, streamOptions, subjectOptions } from "@/modules/academics/subjectPicker";
+import { gradeOptions, streamOptions, subjectOptions } from "@/modules/academics/subjectPicker";
 import type { ImportError } from "@/modules/questions/csv";
 import type { QStatus } from "@/modules/questions/questionService";
 
@@ -28,12 +28,12 @@ export default function PartsPage() {
   const [papers, setPapers] = useState<PaperRow[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Step 1 to 3: grade, stream, subject
+  // Steps 1 to 3: grade, stream, subject
   const [grade, setGrade] = useState("");
   const [streamKey, setStreamKey] = useState("");
   const [offeringId, setOfferingId] = useState("");
 
-  // Step 4 and 5: exam type, title, visibility
+  // Steps 4 and 5: exam type, title, visibility
   const [category, setCategory] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -386,7 +386,7 @@ export default function PartsPage() {
               <Button disabled={busy || errors.length > 0 || !ready} onClick={confirmImport}>
                 Save {rows.length} questions as "{title.trim()}"
               </Button>
-              <Button variant="secondary" disabled={busy} onClick={() => { resetFile(); }}>
+              <Button variant="secondary" disabled={busy} onClick={resetFile}>
                 Cancel
               </Button>
             </div>
