@@ -5,26 +5,41 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Make app icons</title>
     <style>
-      body { font-family: system-ui, sans-serif; background: #F7F7F8; color: #111114; padding: 24px; text-align: center; }
-      canvas { width: 160px; height: 160px; border-radius: 24px; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
-      button { display: block; width: 100%; max-width: 320px; margin: 12px auto; padding: 14px; font-size: 16px; font-weight: 600; border: 0; border-radius: 8px; background: #D71920; color: #fff; }
-      p { color: #555; font-size: 14px; }
+      body { font-family: system-ui, sans-serif; background: #F7F7F8; color: #111114; padding: 20px; text-align: center; }
+      h1 { font-size: 22px; margin: 8px 0; }
+      p { color: #555; font-size: 14px; line-height: 1.5; }
+      .row { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 20px 0; }
+      img { width: 160px; height: 160px; border-radius: 28px; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+      img.small { width: 96px; height: 96px; border-radius: 18px; }
+      a.btn { display: block; width: 100%; max-width: 320px; padding: 14px; font-size: 16px; font-weight: 600; border-radius: 8px; background: #D71920; color: #fff; text-decoration: none; }
+      .label { font-weight: 600; }
     </style>
   </head>
   <body>
     <h1>App icons</h1>
-    <p>Tap a button to download the icon. Then upload both files to the public/icons folder on GitHub.</p>
-    <canvas id="preview" width="512" height="512"></canvas>
-    <button id="b192">Download icon-192.png</button>
-    <button id="b512">Download icon-512.png</button>
+    <p>Step 1: tap a download button below.<br />Step 2: upload the files to public/icons on GitHub.<br />If the download does not start, press and hold the picture and choose Save image.</p>
+
+    <div class="row">
+      <span class="label">icon-192.png (192 × 192)</span>
+      <img id="i192" class="small" alt="icon 192" />
+      <a id="d192" class="btn" href="#" download="icon-192.png">Download icon-192.png</a>
+    </div>
+
+    <div class="row">
+      <span class="label">icon-512.png (512 × 512)</span>
+      <img id="i512" alt="icon 512" />
+      <a id="d512" class="btn" href="#" download="icon-512.png">Download icon-512.png</a>
+    </div>
 
     <script>
-      function draw(size) {
+      // Draws the Aroon Accadamy icon: red rounded square with a white "A".
+      function makeIcon(size) {
         const c = document.createElement("canvas");
         c.width = size;
         c.height = size;
         const ctx = c.getContext("2d");
         const r = size * 0.215;
+
         ctx.fillStyle = "#D71920";
         ctx.beginPath();
         ctx.moveTo(r, 0);
@@ -34,32 +49,23 @@
         ctx.arcTo(0, 0, size, 0, r);
         ctx.closePath();
         ctx.fill();
+
         ctx.fillStyle = "#FFFFFF";
-        ctx.font = `700 ${size * 0.59}px Arial, Helvetica, sans-serif`;
+        ctx.font = `700 ${Math.round(size * 0.59)}px Arial, Helvetica, sans-serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText("A", size / 2, size * 0.54);
-        return c;
+
+        return c.toDataURL("image/png");
       }
 
-      const preview = document.getElementById("preview");
-      preview.getContext("2d").drawImage(draw(512), 0, 0);
+      const data192 = makeIcon(192);
+      const data512 = makeIcon(512);
 
-      function download(size, name) {
-        draw(size).toBlob((blob) => {
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = name;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 1000);
-        }, "image/png");
-      }
-
-      document.getElementById("b192").onclick = () => download(192, "icon-192.png");
-      document.getElementById("b512").onclick = () => download(512, "icon-512.png");
+      document.getElementById("i192").src = data192;
+      document.getElementById("i512").src = data512;
+      document.getElementById("d192").href = data192;
+      document.getElementById("d512").href = data512;
     </script>
   </body>
 </html>
