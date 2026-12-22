@@ -3,6 +3,8 @@ import PublicLayout from "@/layouts/PublicLayout";
 import StudentLayout from "@/layouts/StudentLayout";
 import AdminLayout from "@/layouts/AdminLayout";
 import Home from "@/pages/Home";
+import AboutPage from "@/pages/About";
+import StreamsPage from "@/pages/Streams";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import PendingApproval from "@/pages/PendingApproval";
@@ -63,6 +65,8 @@ export default function App() {
       <Routes>
         <Route element={<PublicLayout />}>
           <Route index element={<Home />} />
+          <Route path="about" element={<AboutPage />} />
+          <Route path="streams" element={<StreamsPage />} />
           <Route path="login" element={<Login />} />
           <Route path="register" element={<Register />} />
           <Route path="pending" element={<PendingApproval />} />
