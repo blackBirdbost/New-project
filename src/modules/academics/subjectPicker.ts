@@ -21,9 +21,12 @@ export interface SubjectChoice {
   chapterCount: number;
 }
 
-// Grades that exist in the database, sorted: 9, 10, 11, 12.
+// Only active offerings are offered to admins, so inactive duplicates never appear.
+const activeOnly = (offerings: Offering[]) => offerings.filter((o) => o.isActive);
+
+// Grades that have active subjects, sorted: 9, 10, 11, 12.
 export function gradeOptions(offerings: Offering[]): number[] {
-  return [...new Set(offerings.map((o) => o.grade))]
+  return [...new Set(activeOnly(offerings).map((o) => o.grade))]
     .filter((g) => g > 0)
     .sort((a, b) => a - b);
 }
@@ -31,7 +34,7 @@ export function gradeOptions(offerings: Offering[]): number[] {
 // Streams for one grade. Grades 9 and 10 return only "Common".
 // Grades 11 and 12 return Social Science and Natural Science.
 export function streamOptions(offerings: Offering[], grade: number): StreamChoice[] {
-  const rows = offerings.filter((o) => o.grade === grade);
+  const rows = activeOnly(offerings).filter((o) => o.grade === grade);
   const choices: StreamChoice[] = [];
 
   if (rows.some((o) => o.stream === null)) {
@@ -45,9 +48,9 @@ export function streamOptions(offerings: Offering[], grade: number): StreamChoic
   return choices;
 }
 
-// Subjects for one grade and one stream only, with duplicates merged.
+// Active subjects for one grade and one stream, with duplicates merged.
 export function subjectOptions(offerings: Offering[], grade: number, streamKey: string): SubjectChoice[] {
-  const rows = offerings.filter(
+  const rows = activeOnly(offerings).filter(
     (o) => o.grade === grade && (streamKey === COMMON ? o.stream === null : o.stream === streamKey)
   );
 
@@ -59,7 +62,7 @@ export function subjectOptions(offerings: Offering[], grade: number, streamKey: 
 
   return [...groups.values()]
     .map((list) => {
-      // Keep the copy with the most chapters, so no content is hidden.
+      // If more than one active copy exists, keep the one with the most chapters.
       const best = [...list].sort(
         (a, b) => b.chapterCount - a.chapterCount || a.subjectName.length - b.subjectName.length
       )[0];
