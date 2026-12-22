@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { inputClass } from "@/components/ui/Field";
@@ -9,8 +8,8 @@ import { listMySubjects, type MySubject } from "@/modules/academics/academicsSer
 import TrainingResult from "@/modules/training/TrainingResult";
 import TrainingRunner from "@/modules/training/TrainingRunner";
 import {
-  getReview, historyChapter, historyTitle, listHistory, modeInfo, startTraining, submitTraining, tTypeLabels,
-  type AnswerValue, type HistoryRow, type Review, type StartResult, type TrainingMode, type TType,
+  startTraining, submitTraining, tTypeLabels,
+  type AnswerValue, type Review, type StartResult, type TrainingMode, type TType,
 } from "@/modules/training/trainingService";
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
@@ -22,7 +21,6 @@ export default function TrainingPage() {
   const suggested = params.get("mode");
 
   const [subjects, setSubjects] = useState<MySubject[]>([]);
-  const [history, setHistory] = useState<HistoryRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,13 +33,14 @@ export default function TrainingPage() {
   const [difficulty, setDifficulty] = useState("");
   const [types, setTypes] = useState<TType[]>(allTypes);
 
+  // Only the current session lives here. Leaving the page clears it,
+  // so results are shown once and are not kept in a history list.
   const [run, setRun] = useState<StartResult | null>(null);
   const [review, setReview] = useState<Review | null>(null);
 
-  const loadHistory = () => listHistory().then(setHistory).catch((e) => setError(msg(e)));
-
   useEffect(() => {
-    Promise.all([listMySubjects().then(setSubjects), loadHistory()])
+    listMySubjects()
+      .then(setSubjects)
       .catch((e) => setError(msg(e)))
       .finally(() => setLoading(false));
   }, []);
@@ -81,19 +80,6 @@ export default function TrainingPage() {
     try {
       setReview(await submitTraining(run.session_id, answers));
       setRun(null);
-      loadHistory();
-    } catch (e) {
-      setError(msg(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const openReview = async (id: string) => {
-    setBusy(true);
-    setError(null);
-    try {
-      setReview(await getReview(id));
     } catch (e) {
       setError(msg(e));
     } finally {
@@ -185,24 +171,9 @@ export default function TrainingPage() {
         </button>
       </div>
 
-      <section className="space-y-2">
-        <h2 className="text-lg font-bold">Recent sessions</h2>
-        {history.length === 0 && !loading && <p className="text-sm text-muted">No practice sessions yet.</p>}
-        {history.map((h) => (
-          <Card key={h.id} className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="truncate font-semibold">{historyTitle(h)}{historyChapter(h) ? ` · ${historyChapter(h)}` : ""}</p>
-              <p className="text-sm text-muted">
-                {modeInfo[h.mode].label} · {h.completed_at ? new Date(h.completed_at).toLocaleDateString() : ""} · {h.correct}/{h.total_questions} correct
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Badge tone={h.percentage >= 50 ? "success" : "danger"}>{Math.round(h.percentage)}%</Badge>
-              <Button variant="secondary" disabled={busy} onClick={() => openReview(h.id)}>Review</Button>
-            </div>
-          </Card>
-        ))}
-      </section>
+      <p className="text-center text-sm text-muted">
+        Your result is shown when you submit. It is not kept on this page after you leave.
+      </p>
     </div>
   );
 }
