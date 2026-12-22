@@ -4,19 +4,18 @@ export default {
   theme: {
     extend: {
       colors: {
-        brand: { DEFAULT: "#D71920", dark: "#B5151B", tint: "#FDECEC" },
-        ink: { DEFAULT: "#0A0A0A", dark: "#1F1F1F", tint: "#F3F4F6", soft: "#E5E7EB" },
+        ink: { DEFAULT: "#2A35C9", dark: "#1B2390", tint: "#E6E8FA" },
         marker: "#FFD84D",
-        page: "#F7F8FA",
-        text: "#111111",
-        muted: "#6B7280",
-        line: "#E5E7EB",
-        ok: "#15803D",
-        bad: "#D71920",
+        page: "#F3F5F9",
+        text: "#1B1F2A",
+        muted: "#5B6275",
+        line: "#DDE1EA",
+        ok: "#1F8A5B",
+        bad: "#C2362F",
       },
       fontFamily: {
-        display: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
-        sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+        display: ['"Bricolage Grotesque"', "ui-sans-serif", "system-ui", "sans-serif"],
+        sans: ['"Source Sans 3"', "ui-sans-serif", "system-ui", "sans-serif"],
       },
     },
   },
