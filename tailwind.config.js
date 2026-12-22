@@ -12,10 +12,26 @@ export default {
         line: "#DDE1EA",
         ok: "#1F8A5B",
         bad: "#C2362F",
+        forest: {
+          DEFAULT: "#0F6B5C",
+          deep: "#0D3B30",
+          ink: "#0D2F27",
+          muted: "#4A6259",
+        },
+        mint: {
+          DEFAULT: "#CDE9DF",
+          dark: "#B9DCCF",
+          bg: "#EEF5F1",
+        },
+        sun: {
+          DEFAULT: "#FFD84D",
+          soft: "#FFEDA3",
+        },
       },
       fontFamily: {
         display: ['"Bricolage Grotesque"', "ui-sans-serif", "system-ui", "sans-serif"],
         sans: ['"Source Sans 3"', "ui-sans-serif", "system-ui", "sans-serif"],
+        lexend: ["Lexend", "system-ui", "sans-serif"],
       },
     },
   },
