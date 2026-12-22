@@ -1,9 +1,13 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { ArrowRight, BadgeCheck, FileText, LineChart, Timer } from "lucide-react";
 import { Chip, OutlineLink, PrimaryLink, subjectIcon } from "@/components/public/PublicParts";
 import { site } from "@/config/site";
 import { buildTracks, getPublicCatalog, type Track } from "@/modules/catalog/catalogService";
+import { getSiteText } from "@/modules/site/siteService";
+
+// Shown until the database text loads, so the page is never empty.
+const DEFAULT_SLOGAN = "The Only Purpose of Studying is to Be a Problem Solver";
+const DEFAULT_HIGHLIGHT = "Problem Solver";
 
 const pills = [
   { icon: FileText, label: "Practice Tests" },
@@ -11,22 +15,47 @@ const pills = [
   { icon: LineChart, label: "Performance Analytics" },
 ];
 
+// Splits the slogan so the highlighted phrase can be shown in red.
+function highlightParts(text: string, phrase: string) {
+  const i = phrase ? text.toLowerCase().indexOf(phrase.toLowerCase()) : -1;
+  if (i === -1) return { before: text, match: "", after: "" };
+  return {
+    before: text.slice(0, i),
+    match: text.slice(i, i + phrase.length),
+    after: text.slice(i + phrase.length),
+  };
+}
+
 export default function Home() {
   const [tracks, setTracks] = useState<Track[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [slogan, setSlogan] = useState(DEFAULT_SLOGAN);
+  const [highlight, setHighlight] = useState(DEFAULT_HIGHLIGHT);
 
   useEffect(() => {
+    getSiteText()
+      .then((text) => {
+        if (text.home_slogan) setSlogan(text.home_slogan);
+        if (text.home_slogan_highlight) setHighlight(text.home_slogan_highlight);
+      })
+      .catch(() => {
+        // Keep the default slogan if the text cannot be loaded.
+      });
+
     getPublicCatalog()
       .then((rows) => setTracks(buildTracks(rows)))
       .catch((e: unknown) => setError(e instanceof Error ? e.message : "Could not load subjects."));
   }, []);
 
+  const { before, match, after } = highlightParts(slogan, highlight);
+
   return (
     <div className="pb-16">
       <section className="mx-auto max-w-4xl px-4 pt-14 text-center">
-        <h1 className="font-display text-4xl font-extrabold leading-tight sm:text-5xl">
-          &ldquo;The Only Purpose of Studying <br className="hidden sm:block" />
-          is to Be a <span className="text-[#D71920]">Problem Solver</span>&rdquo;
+        <h1 className="font-display text-4xl font-extrabold uppercase leading-tight sm:text-5xl">
+          &ldquo;{before}
+          {match && <span className="text-[#D71920]">{match}</span>}
+          {after}&rdquo;
         </h1>
         <p className="mt-5 inline-block rounded-full border border-zinc-300 bg-white px-4 py-1.5 text-sm">
           {site.tagline}
@@ -84,9 +113,9 @@ export default function Home() {
             {tracks.map((t, i) => {
               const featured = i === 0;
               return (
-                <Link
+                <a
                   key={t.key}
-                  to={`/streams?track=${t.key}`}
+                  href={`/streams?track=${t.key}`}
                   className="flex flex-col overflow-hidden rounded-xl border-2 border-[#111114] bg-white shadow-[4px_4px_0_#111114] transition hover:-translate-y-0.5"
                 >
                   <div className={`px-5 py-4 ${featured ? "bg-[#D71920] text-white" : ""}`}>
@@ -107,7 +136,7 @@ export default function Home() {
                       <Chip key={s.label} icon={subjectIcon(s.label)}>{s.label}</Chip>
                     ))}
                   </div>
-                </Link>
+                </a>
               );
             })}
           </div>
