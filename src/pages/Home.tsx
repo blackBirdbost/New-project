@@ -1,93 +1,132 @@
-import { Check, Dumbbell, ClipboardCheck, TrendingUp } from "lucide-react";
-import Button from "@/components/ui/Button";
-import Badge from "@/components/ui/Badge";
-import { academicsPreview } from "@/config/academicsPreview";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowRight, BadgeCheck, FileText, LineChart, Timer } from "lucide-react";
+import { Chip, OutlineLink, PrimaryLink, subjectIcon } from "@/components/public/PublicParts";
+import { site } from "@/config/site";
+import { buildTracks, getPublicCatalog, type Track } from "@/modules/catalog/catalogService";
 
-function SampleQuestion() {
-  const options = ["Mitochondria", "Ribosome", "Nucleus", "Chloroplast"];
+const pills = [
+  { icon: FileText, label: "Practice Tests" },
+  { icon: Timer, label: "Timed Exams" },
+  { icon: LineChart, label: "Performance Analytics" },
+];
+
+export default function Home() {
+  const [tracks, setTracks] = useState<Track[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    getPublicCatalog()
+      .then((rows) => setTracks(buildTracks(rows)))
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : "Could not load subjects."));
+  }, []);
+
   return (
-    <div className="rounded-2xl border border-line bg-white p-5 shadow-sm" aria-label="Example practice question">
-      <div className="mb-3 flex items-center justify-between text-sm text-muted">
-        <span>Grade 10 · Biology</span><Badge>Easy</Badge>
-      </div>
-      <p className="font-display text-lg font-bold">Which organelle produces most of the cell's ATP?</p>
-      <ul className="mt-4 space-y-2">
-        {options.map((o, i) => {
-          const picked = i === 0;
-          return (
-            <li key={o} className={`flex items-center gap-3 rounded-lg border px-3 py-2.5 ${picked ? "border-ink bg-ink-tint" : "border-line"}`}>
-              <span className={`grid h-6 w-6 place-items-center rounded-full border text-xs font-bold ${picked ? "border-ink bg-ink text-white" : "border-line text-muted"}`}>{"ABCD"[i]}</span>
-              <span className="flex-1">{o}</span>
-              {picked && <Check size={18} className="text-ok" aria-label="Correct" />}
-            </li>
-          );
-        })}
-      </ul>
-      <p className="mt-4 rounded-lg bg-marker/40 px-3 py-2 text-sm">Mitochondria carry out cellular respiration, which is where most ATP is made.</p>
+    <div className="pb-16">
+      <section className="mx-auto max-w-4xl px-4 pt-14 text-center">
+        <h1 className="font-display text-4xl font-extrabold leading-tight sm:text-5xl">
+          &ldquo;The Only Purpose of Studying <br className="hidden sm:block" />
+          is to Be a <span className="text-[#D71920]">Problem Solver</span>&rdquo;
+        </h1>
+        <p className="mt-5 inline-block rounded-full border border-zinc-300 bg-white px-4 py-1.5 text-sm">
+          {site.tagline}
+        </p>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <PrimaryLink to="/register">
+            Start Training <ArrowRight size={18} aria-hidden />
+          </PrimaryLink>
+          <OutlineLink to="/streams">Explore Streams</OutlineLink>
+        </div>
+      </section>
+
+      <section className="mt-12 flex justify-center px-4">
+        <div className="flex w-72 flex-col items-center sm:w-80">
+          <div className="relative grid h-72 w-72 place-items-center rounded-full bg-[#111114] sm:h-80 sm:w-80">
+            <div className="absolute inset-3 rounded-full border-[14px] border-[#D71920]" />
+            <div className="grid h-[72%] w-[72%] place-items-center rounded-full bg-white text-center">
+              <div>
+                <BadgeCheck className="mx-auto h-10 w-10" aria-hidden />
+                <p className="mt-2 font-display text-3xl font-extrabold leading-tight">
+                  Smart Exam<br />Training
+                </p>
+              </div>
+            </div>
+          </div>
+          <div className="-mt-6 w-full rounded-md bg-[#D71920] py-4 text-center font-display text-2xl font-extrabold uppercase text-white shadow-[4px_4px_0_#111114]">
+            Barachuu caala hubachuu
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto mt-12 grid max-w-4xl gap-3 px-4 sm:grid-cols-3">
+        {pills.map(({ icon: Icon, label }) => (
+          <div
+            key={label}
+            className="flex items-center gap-3 rounded-lg border-2 border-[#111114] bg-white px-4 py-3 shadow-[3px_3px_0_#111114]"
+          >
+            <span className="grid h-8 w-8 place-items-center rounded-md bg-zinc-100">
+              <Icon size={18} aria-hidden />
+            </span>
+            <span className="font-semibold">{label}</span>
+          </div>
+        ))}
+      </section>
+
+      <section className="mx-auto mt-14 max-w-6xl px-4">
+        <h2 className="text-3xl font-bold">Grades and streams</h2>
+        <p className="mt-1 text-muted">Select your level to access tailored exams and resources</p>
+
+        {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-bad">{error}</p>}
+        {!tracks && !error && <p className="mt-6 text-muted">Loading subjects…</p>}
+
+        {tracks && (
+          <div className="mt-6 grid gap-4 md:grid-cols-3">
+            {tracks.map((t, i) => {
+              const featured = i === 0;
+              return (
+                <Link
+                  key={t.key}
+                  to={`/streams?track=${t.key}`}
+                  className="flex flex-col overflow-hidden rounded-xl border-2 border-[#111114] bg-white shadow-[4px_4px_0_#111114] transition hover:-translate-y-0.5"
+                >
+                  <div className={`px-5 py-4 ${featured ? "bg-[#D71920] text-white" : ""}`}>
+                    <p className="font-display text-xl font-bold">{t.title}</p>
+                    <span
+                      className={`mt-2 inline-block rounded px-2 py-0.5 text-xs font-bold ${
+                        featured ? "bg-white text-[#111114]" : "bg-[#111114] text-white"
+                      }`}
+                    >
+                      {t.tag}
+                    </span>
+                    <p className={`mt-2 text-sm ${featured ? "text-white/90" : "text-muted"}`}>
+                      {t.subjects.length} Subjects
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2 p-5">
+                    {t.subjects.map((s) => (
+                      <Chip key={s.label} icon={subjectIcon(s.label)}>{s.label}</Chip>
+                    ))}
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      <section className="mx-auto mt-14 max-w-6xl px-4">
+        <div className="rounded-xl bg-[#111114] p-6 text-white sm:p-8">
+          <h2 className="text-2xl font-bold">About the Platform</h2>
+          <p className="mt-3 text-zinc-300">
+            Teachers and administrators manage subjects, chapters, question banks, and materials.
+          </p>
+          <p className="mt-2 text-zinc-300">
+            Students get a clear, personalized path from first practice to final exam, tracking academic history
+            from Grade 9 through Grade 12.
+          </p>
+          <p className="mt-4 text-sm text-zinc-400">9–12 Grades · Full Coverage · Instant Grading</p>
+        </div>
+      </section>
     </div>
   );
 }
-
-export default function Home() {
-  const features = [
-    { icon: Dumbbell, title: "Practice", text: "Work through questions by chapter or subject and see the explanation after every answer." },
-    { icon: ClipboardCheck, title: "Sit exams", text: "Timed examinations with automatic grading for objective questions and teacher feedback on written ones." },
-    { icon: TrendingUp, title: "See where you stand", text: "Track scores by subject and chapter, and find the topics that need another look." },
-  ];
-  return (
-    <>
-      <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 md:grid-cols-2 md:py-20">
-        <div>
-          <h1 className="text-4xl font-bold leading-tight sm:text-5xl">Practice the questions. Sit the exam. Know where you stand.</h1>
-          <p className="mt-4 max-w-prose text-lg text-muted">An online exam training platform for students in Grades 9 to 12, built around your grade, your stream and your subjects.</p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Button to="/register">Create your account</Button>
-            <Button to="/login" variant="secondary">Log in</Button>
-          </div>
-        </div>
-        <SampleQuestion />
-      </section>
-
-      <section className="border-y border-line bg-white">
-        <div className="mx-auto grid max-w-6xl gap-6 px-4 py-12 md:grid-cols-3">
-          {features.map(({ icon: Icon, title, text }) => (
-            <div key={title}>
-              <Icon className="text-ink" aria-hidden />
-              <h2 className="mt-3 text-xl font-bold">{title}</h2>
-              <p className="mt-1 text-muted">{text}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section id="streams" className="mx-auto max-w-6xl px-4 py-12 scroll-mt-20">
-        <h2 className="text-3xl font-bold">Grades and streams</h2>
-        <p className="mt-2 max-w-prose text-muted">Grades 9 and 10 share one set of subjects. From Grade 11, students follow the Social Science or Natural Science stream.</p>
-        <div className="mt-6 grid gap-4 md:grid-cols-3">
-          {academicsPreview.map((g) => (
-            <div key={g.tag} className="rounded-xl border border-line bg-white p-5">
-              <h3 className="text-lg font-bold">{g.title}</h3>
-              <div className="mt-1 flex items-center gap-2"><Badge>{g.tag}</Badge><span className="text-sm text-muted">{g.subjects.length} subjects</span></div>
-              <ul className="mt-3 space-y-1 text-sm">
-                {g.subjects.map((s) => <li key={s}>{s}</li>)}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section id="about" className="border-t border-line bg-white scroll-mt-20">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 md:grid-cols-2">
-          <div>
-            <h2 className="text-3xl font-bold">About the platform</h2>
-            <p className="mt-2 text-muted">Teachers and administrators manage subjects, chapters, question banks and PDF materials. Students get a clear path from first practice question to final exam, with their academic history kept from Grade 9 through Grade 12.</p>
-          </div>
-          <div id="contact" className="scroll-mt-20">
-            <h2 className="text-3xl font-bold">Contact</h2>
-            <p className="mt-2 text-muted">Contact details for your school will appear here. Replace this text with the school's email, phone number and address.</p>
-          </div>
-        </div>
-      </section>
-    </>
-  );
-          }
