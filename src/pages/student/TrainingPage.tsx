@@ -1,3 +1,4 @@
+import { listMySubjects, type MySubject } from "@/modules/academics/academicsService";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import Button from "@/components/ui/Button";
