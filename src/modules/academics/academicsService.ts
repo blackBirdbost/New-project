@@ -111,8 +111,8 @@ export async function moveChapter(a: Chapter, b: Chapter): Promise<void> {
 }
 
 // ----- Student side -----
-// Returns only this student's grade and stream, one entry per subject,
-// with only the published chapters.
+// Returns only this student's grade and stream.
+// Subjects with the same name are merged into one entry, so each appears once.
 export interface MySubject {
   id: string;
   name: string;
@@ -122,5 +122,27 @@ export interface MySubject {
 export async function listMySubjects(): Promise<MySubject[]> {
   const { data, error } = await supabase.rpc("student_subjects");
   if (error) throw new Error(error.message);
-  return (data ?? []) as unknown as MySubject[];
+
+  const rows = (data ?? []) as unknown as MySubject[];
+  const byName = new Map<string, MySubject>();
+
+  for (const s of rows) {
+    const key = s.name.trim().toLowerCase();
+    const existing = byName.get(key);
+
+    if (!existing) {
+      byName.set(key, { ...s, chapters: [...(s.chapters ?? [])] });
+      continue;
+    }
+
+    const seen = new Set(existing.chapters.map((c) => c.id));
+    (s.chapters ?? []).forEach((c) => {
+      if (!seen.has(c.id)) {
+        seen.add(c.id);
+        existing.chapters.push(c);
+      }
+    });
+  }
+
+  return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
