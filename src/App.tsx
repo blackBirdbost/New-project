@@ -22,6 +22,7 @@ import StudentResultsPage from "@/pages/student/ResultsPage";
 import ExamReviewPage from "@/pages/student/ExamReviewPage";
 import StudentCertificatesPage from "@/pages/student/CertificatesPage";
 import ProgressPage from "@/pages/student/ProgressPage";
+import ProfilePage from "@/pages/student/ProfilePage";
 import AdminDashboard from "@/pages/admin/AdminDashboard";
 import StudentsPage from "@/pages/admin/StudentsPage";
 import TeachersPage from "@/pages/admin/TeachersPage";
@@ -50,7 +51,7 @@ import RequireAuth from "@/modules/authentication/RequireAuth";
 const builtStudentPaths = [
   "/student", "/student/subjects", "/student/resources", "/student/training",
   "/student/exam-parts", "/student/examinations", "/student/results",
-  "/student/certificates", "/student/progress",
+  "/student/certificates", "/student/progress", "/student/profile",
 ];
 const builtAdminPaths = [
   "/admin", "/admin/students", "/admin/teachers", "/admin/roles", "/admin/grades", "/admin/subjects",
@@ -87,6 +88,7 @@ export default function App() {
             <Route path="results/:attemptId" element={<ExamReviewPage />} />
             <Route path="certificates" element={<StudentCertificatesPage />} />
             <Route path="progress" element={<ProgressPage />} />
+            <Route path="profile" element={<ProfilePage />} />
             <Route path="certificates/:id" element={<CertificatePage />} />
             {studentNav.filter((n) => !builtStudentPaths.includes(n.to)).map((n) => (
               <Route key={n.to} path={n.to.replace("/student/", "")} element={<ComingSoon title={n.label} />} />
