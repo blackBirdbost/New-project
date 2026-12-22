@@ -6,6 +6,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import { inputClass } from "@/components/ui/Field";
 import Spinner from "@/components/ui/Spinner";
 import { listOfferings, type Offering } from "@/modules/academics/academicsService";
+import { COMMON, gradeOptions, streamOptions, subjectOptions } from "@/modules/academics/subjectPicker";
 import type { ImportError } from "@/modules/questions/csv";
 import type { QStatus } from "@/modules/questions/questionService";
 
@@ -27,15 +28,18 @@ export default function PartsPage() {
   const [papers, setPapers] = useState<PaperRow[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Steps 1 to 4
+  // Step 1 to 3: grade, stream, subject
   const [grade, setGrade] = useState("");
+  const [streamKey, setStreamKey] = useState("");
   const [offeringId, setOfferingId] = useState("");
+
+  // Step 4 and 5: exam type, title, visibility
   const [category, setCategory] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [status, setStatus] = useState<"published" | "draft">("published");
 
-  // Step 5: upload
+  // Step 6: upload
   const [filename, setFilename] = useState("");
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
   const [errors, setErrors] = useState<ImportError[]>([]);
@@ -48,7 +52,7 @@ export default function PartsPage() {
   const loadPapers = async (): Promise<void> => {
     try {
       setPapers(await listPapers());
-    } catch (e: unknown) {
+    } catch (e) {
       setError(msg(e));
     }
   };
@@ -60,7 +64,7 @@ export default function PartsPage() {
         setOfferings(offeringData);
         setCategories(categoryData);
         await loadPapers();
-      } catch (e: unknown) {
+      } catch (e) {
         setError(msg(e));
       } finally {
         setLoading(false);
@@ -69,20 +73,22 @@ export default function PartsPage() {
     void load();
   }, []);
 
-  const grades = useMemo(
-    () => [...new Set(offerings.map((o) => o.grade))].sort((a, b) => a - b),
-    [offerings]
-  );
+  const grades = useMemo(() => gradeOptions(offerings), [offerings]);
 
-  const subjects = useMemo(
-    () =>
-      offerings
-        .filter((o) => String(o.grade) === grade)
-        .sort((a, b) => a.subjectName.localeCompare(b.subjectName) || (a.stream ?? "").localeCompare(b.stream ?? "")),
+  const streams = useMemo(
+    () => (grade ? streamOptions(offerings, Number(grade)) : []),
     [offerings, grade]
   );
 
-  const ready = !!grade && !!offeringId && !!category && title.trim().length > 0;
+  const subjects = useMemo(
+    () => (grade && streamKey ? subjectOptions(offerings, Number(grade), streamKey) : []),
+    [offerings, grade, streamKey]
+  );
+
+  const chosenStream = streams.find((s) => s.key === streamKey);
+  const chosenSubject = subjects.find((s) => s.offeringId === offeringId);
+
+  const ready = !!grade && !!streamKey && !!offeringId && !!category && title.trim().length > 0;
 
   const params = {
     category: Number(category),
@@ -98,6 +104,25 @@ export default function PartsPage() {
     setErrors([]);
     setChecked(false);
     setFileKey((k) => k + 1);
+  };
+
+  // Changing an earlier step clears the later ones.
+  const chooseGrade = (value: string) => {
+    setGrade(value);
+    setStreamKey("");
+    setOfferingId("");
+    resetFile();
+  };
+
+  const chooseStream = (value: string) => {
+    setStreamKey(value);
+    setOfferingId("");
+    resetFile();
+  };
+
+  const chooseSubject = (value: string) => {
+    setOfferingId(value);
+    resetFile();
   };
 
   const downloadTemplate = () => {
@@ -135,7 +160,7 @@ export default function PartsPage() {
       setRows(built.rows);
       setErrors(res.errors);
       setChecked(true);
-    } catch (err: unknown) {
+    } catch (err) {
       setError(msg(err));
     } finally {
       setBusy(false);
@@ -160,7 +185,7 @@ export default function PartsPage() {
       } else {
         setErrors(res.errors);
       }
-    } catch (err: unknown) {
+    } catch (err) {
       setError(msg(err));
     } finally {
       setBusy(false);
@@ -173,67 +198,77 @@ export default function PartsPage() {
     try {
       await fn();
       await loadPapers();
-    } catch (e: unknown) {
+    } catch (e) {
       setError(msg(e));
     }
   };
 
   const preview = rows.slice(0, 3).map((r) => String(r.question ?? ""));
-  
+
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <div>
         <h1 className="text-2xl font-bold">Examinations</h1>
-        <p className="text-muted">Upload an exam paper for a grade and subject. Each upload becomes its own titled exam for students.</p>
+        <p className="text-muted">
+          Upload an exam paper for a grade and subject. Each upload becomes its own titled exam for students.
+        </p>
       </div>
 
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-bad">{error}</p>}
       {notice && <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-ok">{notice}</p>}
 
       <Card className="space-y-4">
-        <h2 className="text-lg font-bold">1. Grade and subject</h2>
-
+        <h2 className="text-lg font-bold">1. Grade</h2>
         <label className="block text-sm font-semibold">
           Grade
-          <select
-            className={inputClass}
-            value={grade}
-            onChange={(e) => {
-              setGrade(e.target.value);
-              setOfferingId("");
-              resetFile();
-            }}
-          >
+          <select className={inputClass} value={grade} onChange={(e) => chooseGrade(e.target.value)}>
             <option value="">Select a grade</option>
             {grades.map((g) => (
               <option key={g} value={g}>Grade {g}</option>
             ))}
           </select>
         </label>
-
-        <label className="block text-sm font-semibold">
-          Subject
-          <select
-            className={inputClass}
-            value={offeringId}
-            disabled={!grade}
-            onChange={(e) => {
-              setOfferingId(e.target.value);
-              resetFile();
-            }}
-          >
-            <option value="">Select a subject</option>
-            {subjects.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.subjectName}{o.stream ? ` · ${o.stream}` : ""}
-              </option>
-            ))}
-          </select>
-        </label>
       </Card>
 
       <Card className="space-y-4">
-        <h2 className="text-lg font-bold">2. Exam type</h2>
+        <h2 className="text-lg font-bold">2. Stream</h2>
+        <label className="block text-sm font-semibold">
+          Stream
+          <select className={inputClass} value={streamKey} disabled={!grade} onChange={(e) => chooseStream(e.target.value)}>
+            <option value="">{grade ? "Select a stream" : "Choose a grade first"}</option>
+            {streams.map((s) => (
+              <option key={s.key} value={s.key}>{s.label}</option>
+            ))}
+          </select>
+        </label>
+        {grade && streams.length === 0 && (
+          <p className="text-sm text-muted">No streams are set up for this grade yet.</p>
+        )}
+      </Card>
+
+      <Card className="space-y-4">
+        <h2 className="text-lg font-bold">3. Subject</h2>
+        <label className="block text-sm font-semibold">
+          Subject
+          <select className={inputClass} value={offeringId} disabled={!streamKey} onChange={(e) => chooseSubject(e.target.value)}>
+            <option value="">{streamKey ? "Select a subject" : "Choose a stream first"}</option>
+            {subjects.map((s) => (
+              <option key={s.offeringId} value={s.offeringId}>{s.label}</option>
+            ))}
+          </select>
+        </label>
+        {streamKey && subjects.length === 0 && (
+          <p className="text-sm text-muted">No subjects are set up for this stream yet.</p>
+        )}
+        {chosenSubject && chosenStream && (
+          <p className="rounded-lg bg-ink-tint px-3 py-2 text-sm">
+            Grade {grade} · {chosenStream.label} · <span className="font-semibold">{chosenSubject.label}</span>
+          </p>
+        )}
+      </Card>
+
+      <Card className="space-y-4">
+        <h2 className="text-lg font-bold">4. Exam type</h2>
         <div className="grid grid-cols-2 gap-2">
           {categories.map((c) => (
             <button
@@ -257,7 +292,7 @@ export default function PartsPage() {
       </Card>
 
       <Card className="space-y-4">
-        <h2 className="text-lg font-bold">3. Name and visibility</h2>
+        <h2 className="text-lg font-bold">5. Title and visibility</h2>
 
         <label className="block text-sm font-semibold">
           Title of this exam
@@ -297,11 +332,11 @@ export default function PartsPage() {
       </Card>
 
       <Card className="space-y-4">
-        <h2 className="text-lg font-bold">4. Upload the questions</h2>
+        <h2 className="text-lg font-bold">6. Upload the questions</h2>
 
         <p className="text-sm text-muted">
-          Columns: Question, Option_A, Option_B, Option_C, Option_D, Correct_Answer (A, B, C or D), Answer (the correct option's text),
-          Explanation (why it is correct), Question_Type (mcq). Up to 500 questions.
+          Columns: Question, Option_A, Option_B, Option_C, Option_D, Correct_Answer (A, B, C or D), Answer (the correct
+          option's text), Explanation (why it is correct), Question_Type (mcq). Up to 500 questions.
         </p>
 
         <Button variant="secondary" onClick={downloadTemplate}>Download template</Button>
@@ -315,7 +350,7 @@ export default function PartsPage() {
           className="block w-full text-sm"
         />
 
-        {!ready && <p className="text-sm text-muted">Complete steps 1 to 3 first.</p>}
+        {!ready && <p className="text-sm text-muted">Complete steps 1 to 5 first.</p>}
         {busy && <p className="text-sm text-muted">Working...</p>}
 
         {checked && (
@@ -329,7 +364,9 @@ export default function PartsPage() {
                 <p className="text-sm text-bad">Nothing was imported. Fix these rows in your file and upload it again.</p>
                 <ul className="max-h-72 space-y-1 overflow-y-auto rounded-lg border border-line p-3 text-sm">
                   {errors.slice(0, 100).map((er, i) => (
-                    <li key={i}><span className="font-semibold">Row {er.row}:</span> {er.message}</li>
+                    <li key={i}>
+                      <span className="font-semibold">Row {er.row}:</span> {er.message}
+                    </li>
                   ))}
                   {errors.length > 100 && <li className="text-muted">...and {errors.length - 100} more</li>}
                 </ul>
@@ -338,7 +375,9 @@ export default function PartsPage() {
               <>
                 <p className="text-sm text-ok">All rows are valid. First questions in the file:</p>
                 <ol className="list-decimal space-y-1 pl-5 text-sm">
-                  {preview.map((s, i) => <li key={i} className="line-clamp-2">{s}</li>)}
+                  {preview.map((s, i) => (
+                    <li key={i} className="line-clamp-2">{s}</li>
+                  ))}
                 </ol>
               </>
             )}
@@ -347,7 +386,9 @@ export default function PartsPage() {
               <Button disabled={busy || errors.length > 0 || !ready} onClick={confirmImport}>
                 Save {rows.length} questions as "{title.trim()}"
               </Button>
-              <Button variant="secondary" disabled={busy} onClick={resetFile}>Cancel</Button>
+              <Button variant="secondary" disabled={busy} onClick={() => { resetFile(); }}>
+                Cancel
+              </Button>
             </div>
           </div>
         )}
@@ -389,11 +430,15 @@ export default function PartsPage() {
 
                   <div className="flex flex-wrap gap-2">
                     {p.status === "published" ? (
-                      <Button variant="secondary" onClick={() => act(() => setPaperStatus(p.id, "draft"))}>Unpublish</Button>
+                      <Button variant="secondary" onClick={() => act(() => setPaperStatus(p.id, "draft"))}>
+                        Unpublish
+                      </Button>
                     ) : p.status !== "archived" ? (
                       <Button onClick={() => act(() => setPaperStatus(p.id, "published" as QStatus))}>Publish</Button>
                     ) : (
-                      <Button variant="secondary" onClick={() => act(() => setPaperStatus(p.id, "draft"))}>Restore as draft</Button>
+                      <Button variant="secondary" onClick={() => act(() => setPaperStatus(p.id, "draft"))}>
+                        Restore as draft
+                      </Button>
                     )}
 
                     {p.status !== "archived" && (
