@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Make app icons</title>
+    <style>
+      body { font-family: system-ui, sans-serif; background: #F7F7F8; color: #111114; padding: 24px; text-align: center; }
+      canvas { width: 160px; height: 160px; border-radius: 24px; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+      button { display: block; width: 100%; max-width: 320px; margin: 12px auto; padding: 14px; font-size: 16px; font-weight: 600; border: 0; border-radius: 8px; background: #D71920; color: #fff; }
+      p { color: #555; font-size: 14px; }
+    </style>
+  </head>
+  <body>
+    <h1>App icons</h1>
+    <p>Tap a button to download the icon. Then upload both files to the public/icons folder on GitHub.</p>
+    <canvas id="preview" width="512" height="512"></canvas>
+    <button id="b192">Download icon-192.png</button>
+    <button id="b512">Download icon-512.png</button>
+
+    <script>
+      function draw(size) {
+        const c = document.createElement("canvas");
+        c.width = size;
+        c.height = size;
+        const ctx = c.getContext("2d");
+        const r = size * 0.215;
+        ctx.fillStyle = "#D71920";
+        ctx.beginPath();
+        ctx.moveTo(r, 0);
+        ctx.arcTo(size, 0, size, size, r);
+        ctx.arcTo(size, size, 0, size, r);
+        ctx.arcTo(0, size, 0, 0, r);
+        ctx.arcTo(0, 0, size, 0, r);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = `700 ${size * 0.59}px Arial, Helvetica, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("A", size / 2, size * 0.54);
+        return c;
+      }
+
+      const preview = document.getElementById("preview");
+      preview.getContext("2d").drawImage(draw(512), 0, 0);
+
+      function download(size, name) {
+        draw(size).toBlob((blob) => {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = name;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }, "image/png");
+      }
+
+      document.getElementById("b192").onclick = () => download(192, "icon-192.png");
+      document.getElementById("b512").onclick = () => download(512, "icon-512.png");
+    </script>
+  </body>
+</html>
