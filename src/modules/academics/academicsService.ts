@@ -110,13 +110,9 @@ export async function moveChapter(a: Chapter, b: Chapter): Promise<void> {
   if (r2.error) throw new Error(r2.error.message);
 }
 
-// ----- Student side: the database (RLS) returns only the student's own grade and stream -----
-interface RawMine {
-  id: string;
-  subjects: One<{ name: string }>;
-  chapters?: { id: string; title: string; sort_order: number }[];
-}
-
+// ----- Student side -----
+// Returns only this student's grade and stream, one entry per subject,
+// with only the published chapters.
 export interface MySubject {
   id: string;
   name: string;
@@ -124,16 +120,7 @@ export interface MySubject {
 }
 
 export async function listMySubjects(): Promise<MySubject[]> {
-  const { data, error } = await supabase
-    .from("subject_offerings")
-    .select("id, subjects(name), chapters(id, title, sort_order)")
-    .eq("is_active", true);
+  const { data, error } = await supabase.rpc("student_subjects");
   if (error) throw new Error(error.message);
-  return ((data ?? []) as unknown as RawMine[])
-    .map((r) => ({
-      id: r.id,
-      name: one(r.subjects)?.name ?? "Unknown subject",
-      chapters: [...(r.chapters ?? [])].sort((x, y) => x.sort_order - y.sort_order).map((c) => ({ id: c.id, title: c.title })),
-    }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+  return (data ?? []) as unknown as MySubject[];
 }
