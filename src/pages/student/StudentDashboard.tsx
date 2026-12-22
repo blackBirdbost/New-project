@@ -6,8 +6,6 @@ import { getRecommendations, getSummary, type Recommendation, type Summary } fro
 import { getMyProfile, photoUrl, type MyPlacement, type MyProfile } from "@/modules/profile/profileService";
 import { historyChapter, historyTitle, listHistory, modeInfo, type HistoryRow } from "@/modules/training/trainingService";
 
-const primaryBtn =
-  "inline-flex items-center justify-center rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white hover:bg-brand-dark";
 const outlineBtn =
   "inline-flex items-center justify-center rounded-xl border border-ink px-4 py-2 text-sm font-semibold text-ink hover:bg-ink hover:text-white";
 
