@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ChevronDown, Play, Shuffle, Target } from "lucide-react";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import { inputClass } from "@/components/ui/Field";
+import Spinner from "@/components/ui/Spinner";
 import { listMySubjects, type MySubject } from "@/modules/academics/academicsService";
 import TrainingResult from "@/modules/training/TrainingResult";
 import TrainingRunner from "@/modules/training/TrainingRunner";
@@ -12,9 +15,6 @@ import {
 const msg = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 const allTypes = Object.keys(tTypeLabels) as TType[];
 const counts = [5, 10, 20, 30, 50];
-
-const field =
-  "h-14 w-full rounded-xl border border-line bg-white px-4 text-base text-ink focus:border-ink focus:outline-none disabled:bg-page disabled:text-muted";
 
 export default function TrainingPage() {
   const [params] = useSearchParams();
@@ -90,56 +90,33 @@ export default function TrainingPage() {
   if (review) return <TrainingResult review={review} onClose={() => setReview(null)} />;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold text-ink">Practice</h1>
-        <p className="mt-2 text-muted">Customize your training session by subject, chapter, and question count.</p>
-      </div>
+    <div className="mx-auto max-w-2xl space-y-5">
+      <h1 className="text-2xl font-bold">Practice</h1>
+      {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-bad">{error}</p>}
+      {loading && <Spinner label="Loading" />}
 
-      {error && <p role="alert" className="rounded-2xl bg-brand-tint px-4 py-3 text-sm text-brand">{error}</p>}
-      {loading && <p className="text-sm text-muted">Loading subjects…</p>}
-
-      {/* Practice form */}
-      <div className="space-y-5 rounded-2xl border border-line bg-white p-5 sm:p-6">
-        <label className="block space-y-2">
-          <span className="text-base font-bold text-ink">Subject</span>
-          <select
-            className={field}
-            value={offeringId}
-            onChange={(e) => { setOfferingId(e.target.value); setChapterId(""); }}
-          >
+      <Card className="space-y-4">
+        <label className="block text-sm font-semibold">Subject
+          <select className={inputClass} value={offeringId} onChange={(e) => { setOfferingId(e.target.value); setChapterId(""); }}>
             <option value="">Choose a subject</option>
             {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         </label>
 
-        <label className="block space-y-2">
-          <span className="text-base font-bold text-ink">Chapter</span>
-          <select
-            className={field}
-            value={chapterId}
-            disabled={!subject || revision}
-            onChange={(e) => setChapterId(e.target.value)}
-          >
+        <label className="block text-sm font-semibold">Chapter
+          <select className={inputClass} value={chapterId} disabled={!subject || revision} onChange={(e) => setChapterId(e.target.value)}>
             <option value="">All chapters</option>
             {subject?.chapters.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
           </select>
         </label>
 
         {!revision && (
-          <div className="space-y-3">
-            <p className="text-base font-bold text-ink">How many questions?</p>
-            <div className="grid grid-cols-5 gap-2">
+          <div>
+            <p className="text-sm font-semibold">How many questions?</p>
+            <div className="mt-1 grid grid-cols-5 gap-2">
               {counts.map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  aria-pressed={count === n}
-                  onClick={() => setCount(n)}
-                  className={`h-14 rounded-xl border text-lg font-bold transition ${
-                    count === n ? "border-brand bg-brand text-white" : "border-line bg-white text-ink hover:border-ink"
-                  }`}
-                >
+                <button key={n} aria-pressed={count === n} onClick={() => setCount(n)}
+                  className={`rounded-lg border py-2.5 font-semibold min-h-[44px] ${count === n ? "border-ink bg-ink text-white" : "border-line bg-white"}`}>
                   {n}
                 </button>
               ))}
@@ -147,108 +124,54 @@ export default function TrainingPage() {
           </div>
         )}
 
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => start("subject")}
-          className="flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-brand text-lg font-bold text-white transition hover:bg-brand-dark disabled:opacity-60"
-        >
-          <Play size={18} className="fill-current" aria-hidden />
-          {busy ? "Preparing…" : "Start practice"}
+        <Button className="w-full" disabled={busy} onClick={() => start("subject")}>{busy ? "Preparing" : "Start practice"}</Button>
+
+        <button onClick={() => setShowMore((v) => !v)} aria-expanded={showMore} className="min-h-[44px] text-sm font-semibold text-ink">
+          {showMore ? "Hide more options" : "More options"}
         </button>
 
-        <div>
-          <button
-            type="button"
-            onClick={() => setShowMore((v) => !v)}
-            aria-expanded={showMore}
-            className="inline-flex items-center gap-1 text-base font-semibold text-brand"
-          >
-            More options
-            <ChevronDown size={18} aria-hidden className={`transition ${showMore ? "rotate-180" : ""}`} />
-          </button>
-
-          {showMore && (
-            <div className="mt-4 space-y-4 rounded-xl border border-line bg-page p-4">
-              <label className="block space-y-2">
-                <span className="text-sm font-bold text-ink">Difficulty</span>
-                <select className={field} value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
-                  <option value="">Any</option>
-                  <option value="easy">Easy</option>
-                  <option value="medium">Medium</option>
-                  <option value="hard">Hard</option>
-                </select>
-              </label>
-
-              <fieldset className="space-y-2">
-                <legend className="text-sm font-bold text-ink">Question types</legend>
+        {showMore && (
+          <div className="space-y-3 rounded-lg border border-line p-3">
+            <label className="block text-sm font-semibold">Difficulty
+              <select className={inputClass} value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
+                <option value="">Any</option>
+                <option value="easy">Easy</option>
+                <option value="medium">Medium</option>
+                <option value="hard">Hard</option>
+              </select>
+            </label>
+            <fieldset>
+              <legend className="text-sm font-semibold">Question types</legend>
+              <div className="mt-1 flex flex-wrap gap-3">
                 {allTypes.map((t) => (
-                  <label key={t} className="flex items-center gap-3 text-sm text-ink">
-                    <input
-                      type="checkbox"
-                      className="h-5 w-5 accent-brand"
-                      checked={types.includes(t)}
-                      onChange={() => toggleType(t)}
-                    />
-                    {tTypeLabels[t]}
+                  <label key={t} className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" className="h-5 w-5" checked={types.includes(t)} onChange={() => toggleType(t)} /> {tTypeLabels[t]}
                   </label>
                 ))}
-              </fieldset>
+              </div>
+            </fieldset>
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" className="mt-0.5 h-5 w-5" checked={revision} onChange={(e) => { setRevision(e.target.checked); if (e.target.checked) setChapterId(""); }} />
+              <span>Go through every question of the subject in order (up to 100)</span>
+            </label>
+          </div>
+        )}
+      </Card>
 
-              <label className="flex items-start gap-3 text-sm text-ink">
-                <input
-                  type="checkbox"
-                  className="mt-0.5 h-5 w-5 accent-brand"
-                  checked={revision}
-                  onChange={(e) => {
-                    setRevision(e.target.checked);
-                    if (e.target.checked) setChapterId("");
-                  }}
-                />
-                <span>Go through every question of the subject in order (up to 100)</span>
-              </label>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Quick start */}
-      <div className="space-y-4">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => start("random")}
-          className="flex w-full flex-col items-start gap-3 rounded-2xl border border-line bg-white p-5 text-left transition hover:border-ink disabled:opacity-60"
-        >
-          <span className="grid h-11 w-11 place-items-center rounded-xl bg-page text-ink">
-            <Shuffle size={20} aria-hidden />
-          </span>
-          <span>
-            <span className="block text-lg font-bold text-ink">Random mix</span>
-            <span className="block text-sm text-muted">Questions from all your subjects</span>
-          </span>
+      <div className="grid grid-cols-2 gap-3">
+        <button disabled={busy} onClick={() => start("random")} className="rounded-xl border border-line bg-white p-4 text-left min-h-[88px]">
+          <p className="font-display text-lg font-bold">Random mix</p>
+          <p className="text-sm text-muted">Questions from all your subjects</p>
         </button>
-
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => start("weak")}
-          className={`flex w-full flex-col items-start gap-3 rounded-2xl border bg-white p-5 text-left transition hover:border-brand disabled:opacity-60 ${
-            suggested === "weak" ? "border-brand" : "border-line"
-          }`}
-        >
-          <span className="grid h-11 w-11 place-items-center rounded-xl bg-brand-tint text-brand">
-            <Target size={20} aria-hidden />
-          </span>
-          <span>
-            <span className="block text-lg font-bold text-ink">My weak questions</span>
-            <span className="block text-sm text-muted">Ones you got wrong before</span>
-          </span>
+        <button disabled={busy} onClick={() => start("weak")}
+          className={`rounded-xl border p-4 text-left min-h-[88px] ${suggested === "weak" ? "border-ink bg-ink-tint ring-2 ring-ink" : "border-line bg-white"}`}>
+          <p className="font-display text-lg font-bold">My weak questions</p>
+          <p className="text-sm text-muted">{suggested === "weak" ? "Suggested for you" : "Ones you got wrong before"}</p>
         </button>
       </div>
 
-      <p className="text-center text-xs text-muted">
-        Your result appears when you submit. It is not kept on this page after you leave.
+      <p className="text-center text-sm text-muted">
+        Your result is shown when you submit. It is not kept on this page after you leave.
       </p>
     </div>
   );
