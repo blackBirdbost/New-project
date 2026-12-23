@@ -24,29 +24,36 @@ interface DownloadState {
   loaded: number;
 }
 
-function ProgressBar({ percent, loaded }: { percent: number | null; loaded: number }) {
-  if (percent === null) {
-    return (
-      <div className="space-y-1">
-        <div className="h-2 w-full overflow-hidden rounded-full bg-line">
-          <div className="h-full w-1/3 animate-pulse rounded-full bg-ink" />
-        </div>
-        <p className="text-xs text-muted">Downloading… {formatSize(loaded)} received</p>
-      </div>
-    );
-  }
+// Circular progress ring with the percentage in the middle.
+function ProgressRing({ percent }: { percent: number | null }) {
+  const size = 72;
+  const stroke = 7;
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const value = percent ?? 0;
+  const offset = percent === null ? circumference * 0.75 : circumference - (value / 100) * circumference;
+
   return (
-    <div className="space-y-1">
-      <div
-        className="h-2 w-full overflow-hidden rounded-full bg-line"
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={percent}
-      >
-        <div className="h-full rounded-full bg-ink transition-all" style={{ width: `${percent}%` }} />
-      </div>
-      <p className="text-xs text-muted">{percent < 100 ? `Downloading… ${percent}%` : "Saving file…"}</p>
+    <div className="relative grid h-[72px] w-[72px] shrink-0 place-items-center" role="progressbar"
+      aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent ?? undefined} aria-label="Download progress">
+      <svg width={size} height={size} className="-rotate-90" aria-hidden>
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="#E5E7EB" strokeWidth={stroke} />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke="#2A35C9"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          className="transition-all duration-300"
+        />
+      </svg>
+      <span className="absolute text-sm font-bold text-text">
+        {percent === null ? "…" : `${percent}%`}
+      </span>
     </div>
   );
 }
@@ -56,6 +63,7 @@ export default function StudentResourcesPage() {
   const [placement, setPlacement] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [open, setOpen] = useState<{ key: string; category: MaterialCategory } | null>(null);
   const [download, setDownload] = useState<DownloadState | null>(null);
   const [readingId, setReadingId] = useState<string | null>(null);
@@ -92,9 +100,11 @@ export default function StudentResourcesPage() {
 
   const startDownload = async (m: StudentMaterial) => {
     setError(null);
+    setNotice(null);
     setDownload({ id: m.id, percent: 0, loaded: 0 });
     try {
       await downloadWithProgress(m, (percent, loaded) => setDownload({ id: m.id, percent, loaded }));
+      setNotice(`${m.file_name} was saved to your Downloads.`);
     } catch (e) {
       setError(msg(e));
     } finally {
@@ -124,6 +134,7 @@ export default function StudentResourcesPage() {
       </div>
 
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-bad">{error}</p>}
+      {notice && <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-ok">{notice}</p>}
       {loading && <Spinner label="Loading resources" />}
 
       {!loading && !error && blocks.length === 0 && (
@@ -189,7 +200,16 @@ export default function StudentResourcesPage() {
                 </div>
 
                 {isDownloading && download && (
-                  <ProgressBar percent={download.percent} loaded={download.loaded} />
+                  <div className="flex items-center gap-4 rounded-lg bg-page p-3">
+                    <ProgressRing percent={download.percent} />
+                    <div className="min-w-0 text-sm">
+                      <p className="font-semibold text-text">Downloading…</p>
+                      <p className="text-muted">
+                        {formatSize(download.loaded)}
+                        {m.file_size_bytes ? ` of ${formatSize(m.file_size_bytes)}` : ""}
+                      </p>
+                    </div>
+                  </div>
                 )}
 
                 <div className="flex flex-wrap gap-2">
