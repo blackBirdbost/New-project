@@ -5,9 +5,10 @@ import Spinner from "@/components/ui/Spinner";
 import { cleanSubjectName } from "@/modules/academics/subjectPicker";
 import { getMyProfile } from "@/modules/profile/profileService";
 import {
-  CATEGORIES, categoryInfo, downloadMaterial, formatSize, listMyMaterials, readMaterial,
+  CATEGORIES, categoryInfo, formatSize, listMyMaterials, readMaterial,
   type MaterialCategory, type StudentMaterial,
 } from "@/modules/resources/materialService";
+import { downloadWithProgress } from "@/modules/resources/downloadWithProgress";
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 
@@ -17,13 +18,47 @@ interface SubjectBlock {
   items: StudentMaterial[];
 }
 
+interface DownloadState {
+  id: string;
+  percent: number | null;
+  loaded: number;
+}
+
+function ProgressBar({ percent, loaded }: { percent: number | null; loaded: number }) {
+  if (percent === null) {
+    return (
+      <div className="space-y-1">
+        <div className="h-2 w-full overflow-hidden rounded-full bg-line">
+          <div className="h-full w-1/3 animate-pulse rounded-full bg-ink" />
+        </div>
+        <p className="text-xs text-muted">Downloading… {formatSize(loaded)} received</p>
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-1">
+      <div
+        className="h-2 w-full overflow-hidden rounded-full bg-line"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+      >
+        <div className="h-full rounded-full bg-ink transition-all" style={{ width: `${percent}%` }} />
+      </div>
+      <p className="text-xs text-muted">{percent < 100 ? `Downloading… ${percent}%` : "Saving file…"}</p>
+    </div>
+  );
+}
+
 export default function StudentResourcesPage() {
   const [materials, setMaterials] = useState<StudentMaterial[]>([]);
   const [placement, setPlacement] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<{ key: string; category: MaterialCategory } | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [download, setDownload] = useState<DownloadState | null>(null);
+  const [readingId, setReadingId] = useState<string | null>(null);
 
   useEffect(() => {
     Promise.all([
@@ -55,17 +90,31 @@ export default function StudentResourcesPage() {
     ? openBlock.items.filter((m) => m.category === open.category)
     : [];
 
-  const run = async (id: string, action: () => Promise<void>) => {
-    setBusyId(id);
+  const startDownload = async (m: StudentMaterial) => {
     setError(null);
+    setDownload({ id: m.id, percent: 0, loaded: 0 });
     try {
-      await action();
+      await downloadWithProgress(m, (percent, loaded) => setDownload({ id: m.id, percent, loaded }));
     } catch (e) {
       setError(msg(e));
     } finally {
-      setBusyId(null);
+      setDownload(null);
     }
   };
+
+  const startRead = async (m: StudentMaterial) => {
+    setError(null);
+    setReadingId(m.id);
+    try {
+      await readMaterial(m);
+    } catch (e) {
+      setError(msg(e));
+    } finally {
+      setReadingId(null);
+    }
+  };
+
+  const downloadingAny = download !== null;
 
   return (
     <div className="space-y-4">
@@ -127,38 +176,45 @@ export default function StudentResourcesPage() {
             {openBlock.name} · {categoryInfo[open.category].label}
           </h2>
 
-          {openItems.map((m) => (
-            <Card key={m.id} className="space-y-3">
-              <div className="min-w-0">
-                <p className="font-semibold">{m.title}</p>
-                <p className="truncate text-sm text-muted">{m.file_name} · {formatSize(m.file_size_bytes)}</p>
-                {!m.can_read && (
-                  <p className="mt-1 text-xs font-semibold text-muted">Download to read this file</p>
-                )}
-              </div>
+          {openItems.map((m) => {
+            const isDownloading = download?.id === m.id;
+            return (
+              <Card key={m.id} className="space-y-3">
+                <div className="min-w-0">
+                  <p className="font-semibold">{m.title}</p>
+                  <p className="truncate text-sm text-muted">{m.file_name} · {formatSize(m.file_size_bytes)}</p>
+                  {!m.can_read && (
+                    <p className="mt-1 text-xs font-semibold text-muted">Download to read this file</p>
+                  )}
+                </div>
 
-              <div className="flex flex-wrap gap-2">
-                {m.can_read && (
+                {isDownloading && download && (
+                  <ProgressBar percent={download.percent} loaded={download.loaded} />
+                )}
+
+                <div className="flex flex-wrap gap-2">
+                  {m.can_read && (
+                    <button
+                      type="button"
+                      onClick={() => startRead(m)}
+                      disabled={readingId === m.id || downloadingAny}
+                      className="rounded-lg border border-ink px-4 py-2 text-sm font-semibold text-ink hover:bg-ink hover:text-white disabled:opacity-60"
+                    >
+                      {readingId === m.id ? "Opening…" : "Read"}
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={() => run(m.id, () => readMaterial(m))}
-                    disabled={busyId === m.id}
-                    className="rounded-lg border border-ink px-4 py-2 text-sm font-semibold text-ink hover:bg-ink hover:text-white disabled:opacity-60"
+                    onClick={() => startDownload(m)}
+                    disabled={downloadingAny}
+                    className="rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
                   >
-                    Read
+                    {isDownloading ? "Downloading…" : "Download"}
                   </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => run(m.id, () => downloadMaterial(m))}
-                  disabled={busyId === m.id}
-                  className="rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
-                >
-                  {busyId === m.id ? "Please wait…" : "Download"}
-                </button>
-              </div>
-            </Card>
-          ))}
+                </div>
+              </Card>
+            );
+          })}
         </section>
       )}
     </div>
