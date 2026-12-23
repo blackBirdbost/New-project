@@ -20,6 +20,17 @@ function checkPdf(f: File): string | null {
   return null;
 }
 
+function ProgressBar({ percent }: { percent: number }) {
+  return (
+    <div className="space-y-1">
+      <div className="h-2 w-full overflow-hidden rounded-full bg-line" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+        <div className="h-full rounded-full bg-ink transition-all" style={{ width: `${percent}%` }} />
+      </div>
+      <p className="text-xs text-muted">{percent < 100 ? `Uploading… ${percent}%` : "Saving…"}</p>
+    </div>
+  );
+}
+
 export default function ResourcesPage() {
   const [offerings, setOfferings] = useState<Offering[]>([]);
   const [loadingOfferings, setLoadingOfferings] = useState(true);
@@ -36,11 +47,12 @@ export default function ResourcesPage() {
   const [file, setFile] = useState<File | null>(null);
   const [fileKey, setFileKey] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  // Replace PDF: which item is being replaced, and the new file picked for it
   const [replacingId, setReplacingId] = useState<string | null>(null);
+  const [replaceProgress, setReplaceProgress] = useState(0);
   const [replaceKey, setReplaceKey] = useState(0);
 
   useEffect(() => {
@@ -77,6 +89,7 @@ export default function ResourcesPage() {
     setTitle("");
     setFile(null);
     setFileKey((k) => k + 1);
+    setProgress(0);
   };
 
   const chooseGrade = (value: string) => {
@@ -129,19 +142,29 @@ export default function ResourcesPage() {
   };
 
   const upload = async () => {
-    if (!offeringId || !category || !file) return;
+    if (!offeringId || !category || !file || busy) return;
     if (title.trim().length < 2) {
       setError("Enter a title for this file.");
       return;
     }
     setBusy(true);
+    setProgress(0);
     setError(null);
     setNotice(null);
+    const label = categoryInfo[category].label;
+    const savedTitle = title.trim();
     try {
-      await uploadMaterial({ offeringId, category, title, file });
-      setNotice(`"${title.trim()}" was uploaded to ${categoryInfo[category].label}.`);
+      const saved = await uploadMaterial({
+        offeringId,
+        category,
+        title: savedTitle,
+        file,
+        onProgress: setProgress,
+      });
+      // Add the new file to the list directly, without reloading everything.
+      setMaterials((prev) => [saved, ...prev]);
+      setNotice(`"${savedTitle}" was uploaded to ${label}.`);
       resetUpload();
-      setMaterials(await listOfferingMaterials(offeringId));
     } catch (e) {
       setError(msg(e));
     } finally {
@@ -152,7 +175,7 @@ export default function ResourcesPage() {
   const onReplace = async (m: AdminMaterial, e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0] ?? null;
     setReplaceKey((k) => k + 1);
-    if (!f) return;
+    if (!f || replacingId) return;
     const problem = checkPdf(f);
     if (problem) {
       setError(problem);
@@ -161,12 +184,13 @@ export default function ResourcesPage() {
     if (!window.confirm(`Replace the PDF in "${m.title}" with "${f.name}"? The old file will be removed.`)) return;
 
     setReplacingId(m.id);
+    setReplaceProgress(0);
     setError(null);
     setNotice(null);
     try {
-      await replaceMaterialFile(m, f);
+      const updated = await replaceMaterialFile(m, f, setReplaceProgress);
+      setMaterials((prev) => prev.map((x) => (x.id === m.id ? updated : x)));
       setNotice(`"${m.title}" now uses ${f.name}.`);
-      setMaterials(await listOfferingMaterials(offeringId));
     } catch (err) {
       setError(msg(err));
     } finally {
@@ -230,7 +254,7 @@ export default function ResourcesPage() {
             <h2 className="text-lg font-bold">1. Grade</h2>
             <label className="block text-sm font-semibold">
               Grade
-              <select className={inputClass} value={grade} onChange={(e) => chooseGrade(e.target.value)}>
+              <select className={inputClass} value={grade} disabled={busy} onChange={(e) => chooseGrade(e.target.value)}>
                 <option value="">Select a grade</option>
                 {grades.map((g) => (
                   <option key={g} value={g}>Grade {g}</option>
@@ -244,7 +268,7 @@ export default function ResourcesPage() {
               <h2 className="text-lg font-bold">2. Stream</h2>
               <label className="block text-sm font-semibold">
                 Stream
-                <select className={inputClass} value={streamKey} disabled={!grade} onChange={(e) => chooseStream(e.target.value)}>
+                <select className={inputClass} value={streamKey} disabled={!grade || busy} onChange={(e) => chooseStream(e.target.value)}>
                   <option value="">Select a stream</option>
                   {streams.filter((s) => s.key !== COMMON).map((s) => (
                     <option key={s.key} value={s.key}>{s.label}</option>
@@ -261,7 +285,7 @@ export default function ResourcesPage() {
               <select
                 className={inputClass}
                 value={offeringId}
-                disabled={!streamKey}
+                disabled={!streamKey || busy}
                 onChange={(e) => chooseSubject(e.target.value)}
               >
                 <option value="">{streamKey ? "Select a subject" : "Choose a grade first"}</option>
@@ -287,6 +311,7 @@ export default function ResourcesPage() {
                   <button
                     key={c}
                     type="button"
+                    disabled={busy}
                     aria-pressed={category === c}
                     onClick={() => chooseCategory(c)}
                     className={`rounded-lg border px-2 py-3 text-center min-h-[64px] ${
@@ -314,6 +339,7 @@ export default function ResourcesPage() {
                 <input
                   className={inputClass}
                   value={title}
+                  disabled={busy}
                   placeholder="For example: Biology Grade 10 Teacher Guide"
                   onChange={(e) => setTitle(e.target.value)}
                 />
@@ -331,7 +357,9 @@ export default function ResourcesPage() {
                 />
               </label>
 
-              {file && <p className="text-sm text-muted">Selected: {file.name} · {formatSize(file.size)}</p>}
+              {file && !busy && <p className="text-sm text-muted">Selected: {file.name} · {formatSize(file.size)}</p>}
+
+              {busy && <ProgressBar percent={progress} />}
 
               <div className="flex flex-wrap gap-2">
                 <Button disabled={busy || !file || title.trim().length < 2} onClick={upload}>
@@ -373,12 +401,14 @@ export default function ResourcesPage() {
                           </span>
                         </div>
 
+                        {replacingId === m.id && <ProgressBar percent={replaceProgress} />}
+
                         <div className="flex flex-wrap gap-2">
                           <Button variant="secondary" onClick={() => preview(m)}>Open</Button>
 
                           <label
                             className={`inline-flex min-h-[44px] cursor-pointer items-center rounded-lg border border-ink px-4 py-2 text-sm font-semibold text-ink hover:bg-ink hover:text-white ${
-                              replacingId === m.id ? "pointer-events-none opacity-60" : ""
+                              replacingId !== null ? "pointer-events-none opacity-60" : ""
                             }`}
                           >
                             {replacingId === m.id ? "Replacing…" : "Replace PDF"}
