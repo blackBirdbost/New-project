@@ -8,7 +8,7 @@ import { listOfferings, type Offering } from "@/modules/academics/academicsServi
 import { COMMON, gradeOptions, streamOptions, subjectOptions } from "@/modules/academics/subjectPicker";
 import {
   CATEGORIES, categoryInfo, deleteMaterial, formatSize, getMaterialUrl, listOfferingMaterials,
-  MAX_PDF_BYTES, replaceMaterialFile, setMaterialPublished, uploadMaterial,
+  MAX_PDF_BYTES, replaceMaterialFile, setMaterialPublished, setMaterialReadable, uploadMaterial,
   type AdminMaterial, type MaterialCategory,
 } from "@/modules/resources/materialService";
 
@@ -161,7 +161,6 @@ export default function ResourcesPage() {
         file,
         onProgress: setProgress,
       });
-      // Add the new file to the list directly, without reloading everything.
       setMaterials((prev) => [saved, ...prev]);
       setNotice(`"${savedTitle}" was uploaded to ${label}.`);
       resetUpload();
@@ -209,6 +208,22 @@ export default function ResourcesPage() {
     }
   };
 
+  const toggleRead = async (m: AdminMaterial) => {
+    setError(null);
+    setNotice(null);
+    try {
+      await setMaterialReadable(m.id, !m.can_read);
+      setMaterials((prev) => prev.map((x) => (x.id === m.id ? { ...x, can_read: !m.can_read } : x)));
+      setNotice(
+        m.can_read
+          ? `Students can download "${m.title}" but cannot read it in the app.`
+          : `Students can now read "${m.title}" in the app.`
+      );
+    } catch (e) {
+      setError(msg(e));
+    }
+  };
+
   const remove = async (m: AdminMaterial) => {
     if (!window.confirm(`Delete "${m.title}"? Students will no longer see it.`)) return;
     setError(null);
@@ -239,7 +254,8 @@ export default function ResourcesPage() {
       <div>
         <h1 className="text-2xl font-bold">Learning resources</h1>
         <p className="text-muted">
-          Upload teacher guides, text books and note books. Students see them under their grade and stream.
+          Upload teacher guides, text books and note books. Students can always download them. Use Read on or Read off to
+          decide who can read a file in the app.
         </p>
       </div>
 
@@ -396,15 +412,24 @@ export default function ResourcesPage() {
                               {m.file_name} · {formatSize(m.file_size_bytes)}
                             </p>
                           </div>
-                          <span className={`shrink-0 text-xs font-semibold ${m.is_published ? "text-ok" : "text-muted"}`}>
-                            {m.is_published ? "Visible" : "Hidden"}
-                          </span>
+                          <div className="flex shrink-0 flex-col items-end gap-1 text-xs font-semibold">
+                            <span className={m.is_published ? "text-ok" : "text-muted"}>
+                              {m.is_published ? "Visible" : "Hidden"}
+                            </span>
+                            <span className={m.can_read ? "text-ink" : "text-muted"}>
+                              {m.can_read ? "Read on" : "Read off"}
+                            </span>
+                          </div>
                         </div>
 
                         {replacingId === m.id && <ProgressBar percent={replaceProgress} />}
 
                         <div className="flex flex-wrap gap-2">
                           <Button variant="secondary" onClick={() => preview(m)}>Open</Button>
+
+                          <Button variant="secondary" onClick={() => toggleRead(m)}>
+                            {m.can_read ? "Turn read off" : "Turn read on"}
+                          </Button>
 
                           <label
                             className={`inline-flex min-h-[44px] cursor-pointer items-center rounded-lg border border-ink px-4 py-2 text-sm font-semibold text-ink hover:bg-ink hover:text-white ${
