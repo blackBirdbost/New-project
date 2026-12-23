@@ -9,6 +9,42 @@ import { getRecommendations, getSummary, type Recommendation, type Summary } fro
 import { getMyProfile, photoUrl, type MyPlacement, type MyProfile } from "@/modules/profile/profileService";
 import { historyChapter, historyTitle, listHistory, modeInfo, type HistoryRow } from "@/modules/training/trainingService";
 
+// Compact profile card: small avatar, name and one detail line. Neutral colors.
+function ProfileCard({ profile, placement }: { profile: MyProfile | null; placement: MyPlacement }) {
+  const name = profile?.full_name ?? "Student";
+  const initials =
+    name.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "?";
+  const photo = profile?.photo_path ? photoUrl(profile.photo_path) : null;
+
+  const details = [
+    placement.grade ? `Grade ${placement.grade}` : null,
+    placement.stream,
+    profile?.school_name,
+  ].filter(Boolean);
+
+  return (
+    <div className="flex items-center gap-3 rounded-xl border border-line bg-white p-3">
+      {photo ? (
+        <img src={photo} alt="" className="h-12 w-12 shrink-0 rounded-full object-cover" />
+      ) : (
+        <div
+          aria-hidden
+          className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-neutral-100 text-sm font-bold text-neutral-700"
+        >
+          {initials}
+        </div>
+      )}
+
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-semibold text-text">{name}</p>
+        <p className="truncate text-xs text-muted">
+          {details.length > 0 ? details.join(" · ") : "Profile not complete"}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export default function StudentDashboard() {
   const [profile, setProfile] = useState<MyProfile | null>(null);
   const [placement, setPlacement] = useState<MyPlacement>({ grade: null, stream: null });
@@ -33,13 +69,6 @@ export default function StudentDashboard() {
   }, []);
 
   const o = summary?.overall;
-  const name = profile?.full_name ?? "Student";
-  const initials = name.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "?";
-  const photo = profile?.photo_path ? photoUrl(profile.photo_path) : null;
-  const placementText = placement.grade
-    ? `Grade ${placement.grade}${placement.stream ? ` · ${placement.stream}` : ""}`
-    : "Grade not assigned yet";
-
   const cards = [
     { label: "Practice sessions", value: o ? String(o.training_sessions) : "—" },
     { label: "Examinations completed", value: o ? String(o.exams_completed) : "—" },
@@ -52,21 +81,7 @@ export default function StudentDashboard() {
       <h1 className="text-2xl font-bold">Dashboard</h1>
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-bad">{error}</p>}
 
-      {/* Profile */}
-      <Card className="flex items-center gap-4">
-        {photo ? (
-          <img src={photo} alt="" className="h-14 w-14 shrink-0 rounded-full object-cover" />
-        ) : (
-          <div aria-hidden className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-ink-tint font-display text-lg font-bold text-ink">
-            {initials}
-          </div>
-        )}
-        <div className="min-w-0">
-          <p className="truncate font-display text-lg font-bold">{name}</p>
-          <p className="truncate text-sm text-muted">{placementText}</p>
-          <p className="truncate text-sm text-muted">{profile?.school_name ?? "Aroon Accadamy"}</p>
-        </div>
-      </Card>
+      <ProfileCard profile={profile} placement={placement} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {cards.map((c) => (
