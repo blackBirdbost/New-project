@@ -20,6 +20,7 @@ export interface AdminMaterial {
   file_name: string;
   file_size_bytes: number | null;
   is_published: boolean;
+  can_read: boolean;
   created_at: string;
 }
 
@@ -31,18 +32,19 @@ export interface StudentMaterial {
   file_path: string;
   file_name: string;
   file_size_bytes: number | null;
+  can_read: boolean;
   created_at: string;
   subject: string;
 }
 
-const ADMIN_SELECT = "id, category, title, file_path, file_name, file_size_bytes, is_published, created_at";
+const ADMIN_SELECT =
+  "id, category, title, file_path, file_name, file_size_bytes, is_published, can_read, created_at";
 
 function safeName(name: string): string {
   return name.replace(/[^a-zA-Z0-9._-]+/g, "_");
 }
 
-// Uploads the file in chunks and reports progress from 0 to 100.
-// Chunked uploads resume after a dropped connection and show real progress.
+// Uploads a file with progress reporting (0 to 100).
 async function sendFile(path: string, file: File, onProgress?: (percent: number) => void): Promise<void> {
   const { data: session } = await supabase.auth.getSession();
   const token = session.session?.access_token;
@@ -50,11 +52,12 @@ async function sendFile(path: string, file: File, onProgress?: (percent: number)
 
   await new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    const url = `${import.meta.env.VITE_SUPABASE_URL ?? "https://tscsomlpvopgbmflzrzm.supabase.co"}/storage/v1/object/${RESOURCE_BUCKET}/${path}`;
+    const base = import.meta.env.VITE_SUPABASE_URL ?? "https://tscsomlpvopgbmflzrzm.supabase.co";
+    const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "sb_publishable_l4yrdHASiI_31lFR0TexdQ_6fG9zZd4";
 
-    xhr.open("POST", url, true);
+    xhr.open("POST", `${base}/storage/v1/object/${RESOURCE_BUCKET}/${path}`, true);
     xhr.setRequestHeader("Authorization", `Bearer ${token}`);
-    xhr.setRequestHeader("apikey", import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "sb_publishable_l4yrdHASiI_31lFR0TexdQ_6fG9zZd4");
+    xhr.setRequestHeader("apikey", key);
     xhr.setRequestHeader("x-upsert", "false");
     xhr.setRequestHeader("Content-Type", "application/pdf");
     xhr.setRequestHeader("cache-control", "3600");
@@ -111,6 +114,7 @@ export async function uploadMaterial(input: {
       file_path: path,
       file_name: input.file.name,
       file_size_bytes: input.file.size,
+      can_read: true,
     })
     .select(ADMIN_SELECT)
     .single();
@@ -122,7 +126,6 @@ export async function uploadMaterial(input: {
   return data as unknown as AdminMaterial;
 }
 
-// Replace the PDF of an existing item. The title and visibility stay the same.
 export async function replaceMaterialFile(
   m: AdminMaterial,
   file: File,
@@ -144,13 +147,18 @@ export async function replaceMaterialFile(
     throw new Error(error.message);
   }
 
-  // Remove the old PDF only after the record points to the new one.
   await supabase.storage.from(RESOURCE_BUCKET).remove([m.file_path]);
   return data as unknown as AdminMaterial;
 }
 
 export async function setMaterialPublished(id: string, published: boolean): Promise<void> {
   const { error } = await supabase.from("study_materials").update({ is_published: published }).eq("id", id);
+  if (error) throw new Error(error.message);
+}
+
+// Admin decides whether students can read this file in the app. Download is not affected.
+export async function setMaterialReadable(id: string, canRead: boolean): Promise<void> {
+  const { error } = await supabase.from("study_materials").update({ can_read: canRead }).eq("id", id);
   if (error) throw new Error(error.message);
 }
 
@@ -168,7 +176,7 @@ export async function getMaterialUrl(path: string, asDownload = false): Promise<
   return data.signedUrl;
 }
 
-// Starts a real file download (saved to Downloads), not a new tab.
+// Saves the file to the phone (Downloads). Works without reading it in the app.
 export async function downloadMaterial(m: { file_path: string; file_name: string }): Promise<void> {
   const url = await getMaterialUrl(m.file_path, true);
   const res = await fetch(url);
@@ -182,6 +190,19 @@ export async function downloadMaterial(m: { file_path: string; file_name: string
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+}
+
+// Opens the file in a new tab for reading. Only used when can_read is true.
+export async function readMaterial(m: { file_path: string }): Promise<void> {
+  const w = window.open("", "_blank");
+  try {
+    const url = await getMaterialUrl(m.file_path);
+    if (w) w.location.href = url;
+    else window.location.href = url;
+  } catch (e) {
+    w?.close();
+    throw e;
+  }
 }
 
 export async function listMyMaterials(): Promise<StudentMaterial[]> {
