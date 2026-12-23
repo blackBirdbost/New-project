@@ -8,10 +8,17 @@ import { listOfferings, type Offering } from "@/modules/academics/academicsServi
 import { COMMON, gradeOptions, streamOptions, subjectOptions } from "@/modules/academics/subjectPicker";
 import {
   CATEGORIES, categoryInfo, deleteMaterial, formatSize, getMaterialUrl, listOfferingMaterials,
-  MAX_PDF_BYTES, setMaterialPublished, uploadMaterial, type AdminMaterial, type MaterialCategory,
+  MAX_PDF_BYTES, replaceMaterialFile, setMaterialPublished, uploadMaterial,
+  type AdminMaterial, type MaterialCategory,
 } from "@/modules/resources/materialService";
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
+
+function checkPdf(f: File): string | null {
+  if (!f.name.toLowerCase().endsWith(".pdf")) return "Only PDF files can be uploaded.";
+  if (f.size > MAX_PDF_BYTES) return "The file must be smaller than 25 MB.";
+  return null;
+}
 
 export default function ResourcesPage() {
   const [offerings, setOfferings] = useState<Offering[]>([]);
@@ -31,6 +38,10 @@ export default function ResourcesPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  // Replace PDF: which item is being replaced, and the new file picked for it
+  const [replacingId, setReplacingId] = useState<string | null>(null);
+  const [replaceKey, setReplaceKey] = useState(0);
 
   useEffect(() => {
     listOfferings()
@@ -70,8 +81,7 @@ export default function ResourcesPage() {
 
   const chooseGrade = (value: string) => {
     setGrade(value);
-    // Grades 9 and 10 have no stream, so they are always "Common".
-    setStreamKey(Number(value) <= 10 && value ? COMMON : "");
+    setStreamKey(value && Number(value) <= 10 ? COMMON : "");
     setOfferingId("");
     setCategory("");
     resetUpload();
@@ -105,14 +115,9 @@ export default function ResourcesPage() {
       setFile(null);
       return;
     }
-    if (!f.name.toLowerCase().endsWith(".pdf")) {
-      setError("Only PDF files can be uploaded.");
-      setFile(null);
-      setFileKey((k) => k + 1);
-      return;
-    }
-    if (f.size > MAX_PDF_BYTES) {
-      setError("The file must be smaller than 25 MB.");
+    const problem = checkPdf(f);
+    if (problem) {
+      setError(problem);
       setFile(null);
       setFileKey((k) => k + 1);
       return;
@@ -141,6 +146,31 @@ export default function ResourcesPage() {
       setError(msg(e));
     } finally {
       setBusy(false);
+    }
+  };
+
+  const onReplace = async (m: AdminMaterial, e: ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0] ?? null;
+    setReplaceKey((k) => k + 1);
+    if (!f) return;
+    const problem = checkPdf(f);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    if (!window.confirm(`Replace the PDF in "${m.title}" with "${f.name}"? The old file will be removed.`)) return;
+
+    setReplacingId(m.id);
+    setError(null);
+    setNotice(null);
+    try {
+      await replaceMaterialFile(m, f);
+      setNotice(`"${m.title}" now uses ${f.name}.`);
+      setMaterials(await listOfferingMaterials(offeringId));
+    } catch (err) {
+      setError(msg(err));
+    } finally {
+      setReplacingId(null);
     }
   };
 
@@ -301,9 +331,7 @@ export default function ResourcesPage() {
                 />
               </label>
 
-              {file && (
-                <p className="text-sm text-muted">Selected: {file.name} · {formatSize(file.size)}</p>
-              )}
+              {file && <p className="text-sm text-muted">Selected: {file.name} · {formatSize(file.size)}</p>}
 
               <div className="flex flex-wrap gap-2">
                 <Button disabled={busy || !file || title.trim().length < 2} onClick={upload}>
@@ -330,6 +358,7 @@ export default function ResourcesPage() {
                 return (
                   <div key={c} className="space-y-2">
                     <p className="text-sm font-bold text-muted">{categoryInfo[c].label} ({list.length})</p>
+
                     {list.map((m) => (
                       <Card key={m.id} className="space-y-3">
                         <div className="flex items-start justify-between gap-3">
@@ -343,11 +372,30 @@ export default function ResourcesPage() {
                             {m.is_published ? "Visible" : "Hidden"}
                           </span>
                         </div>
+
                         <div className="flex flex-wrap gap-2">
                           <Button variant="secondary" onClick={() => preview(m)}>Open</Button>
+
+                          <label
+                            className={`inline-flex min-h-[44px] cursor-pointer items-center rounded-lg border border-ink px-4 py-2 text-sm font-semibold text-ink hover:bg-ink hover:text-white ${
+                              replacingId === m.id ? "pointer-events-none opacity-60" : ""
+                            }`}
+                          >
+                            {replacingId === m.id ? "Replacing…" : "Replace PDF"}
+                            <input
+                              key={`${m.id}-${replaceKey}`}
+                              type="file"
+                              accept="application/pdf,.pdf"
+                              className="sr-only"
+                              disabled={replacingId !== null}
+                              onChange={(e) => onReplace(m, e)}
+                            />
+                          </label>
+
                           <Button variant="secondary" onClick={() => togglePublish(m)}>
                             {m.is_published ? "Hide from students" : "Show to students"}
                           </Button>
+
                           <Button variant="ghost" onClick={() => remove(m)}>Delete</Button>
                         </div>
                       </Card>
