@@ -129,6 +129,8 @@ export default function SettingsPage() {
         <p className="text-muted">Change the website text, contact details and access rules from here.</p>
       </div>
 
+      <Button to="/admin/announcements" variant="secondary">Announcements</Button>
+
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-bad">{error}</p>}
       {notice && <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-ok">{notice}</p>}
 
