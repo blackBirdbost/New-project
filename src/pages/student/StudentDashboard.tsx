@@ -4,6 +4,7 @@ import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import EmptyState from "@/components/ui/EmptyState";
 import Spinner from "@/components/ui/Spinner";
+import MessageFromAdmin from "@/components/student/MessageFromAdmin";
 import Recommendations from "@/modules/progress/Recommendations";
 import { getRecommendations, getSummary, type Recommendation, type Summary } from "@/modules/progress/progressService";
 import { getMyProfile, photoUrl, type MyPlacement, type MyProfile } from "@/modules/profile/profileService";
@@ -82,6 +83,8 @@ export default function StudentDashboard() {
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-bad">{error}</p>}
 
       <ProfileCard profile={profile} placement={placement} />
+
+      <MessageFromAdmin />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {cards.map((c) => (
