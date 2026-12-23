@@ -5,7 +5,7 @@ import Spinner from "@/components/ui/Spinner";
 import { cleanSubjectName } from "@/modules/academics/subjectPicker";
 import { getMyProfile } from "@/modules/profile/profileService";
 import {
-  CATEGORIES, categoryInfo, downloadMaterial, formatSize, listMyMaterials,
+  CATEGORIES, categoryInfo, downloadMaterial, formatSize, listMyMaterials, readMaterial,
   type MaterialCategory, type StudentMaterial,
 } from "@/modules/resources/materialService";
 
@@ -23,7 +23,7 @@ export default function StudentResourcesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<{ key: string; category: MaterialCategory } | null>(null);
-  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   useEffect(() => {
     Promise.all([
@@ -55,15 +55,15 @@ export default function StudentResourcesPage() {
     ? openBlock.items.filter((m) => m.category === open.category)
     : [];
 
-  const download = async (m: StudentMaterial) => {
-    setDownloadingId(m.id);
+  const run = async (id: string, action: () => Promise<void>) => {
+    setBusyId(id);
     setError(null);
     try {
-      await downloadMaterial(m);
+      await action();
     } catch (e) {
       setError(msg(e));
     } finally {
-      setDownloadingId(null);
+      setBusyId(null);
     }
   };
 
@@ -84,7 +84,6 @@ export default function StudentResourcesPage() {
         />
       )}
 
-      {/* One block per subject: name on top, TG / TB / NB below */}
       <div className="grid gap-3 sm:grid-cols-2">
         {blocks.map((b) => (
           <Card key={b.key} className="space-y-3">
@@ -129,19 +128,35 @@ export default function StudentResourcesPage() {
           </h2>
 
           {openItems.map((m) => (
-            <Card key={m.id} className="flex items-center justify-between gap-3">
+            <Card key={m.id} className="space-y-3">
               <div className="min-w-0">
                 <p className="font-semibold">{m.title}</p>
                 <p className="truncate text-sm text-muted">{m.file_name} · {formatSize(m.file_size_bytes)}</p>
+                {!m.can_read && (
+                  <p className="mt-1 text-xs font-semibold text-muted">Download to read this file</p>
+                )}
               </div>
-              <button
-                type="button"
-                onClick={() => download(m)}
-                disabled={downloadingId === m.id}
-                className="shrink-0 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
-              >
-                {downloadingId === m.id ? "Downloading…" : "Download"}
-              </button>
+
+              <div className="flex flex-wrap gap-2">
+                {m.can_read && (
+                  <button
+                    type="button"
+                    onClick={() => run(m.id, () => readMaterial(m))}
+                    disabled={busyId === m.id}
+                    className="rounded-lg border border-ink px-4 py-2 text-sm font-semibold text-ink hover:bg-ink hover:text-white disabled:opacity-60"
+                  >
+                    Read
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => run(m.id, () => downloadMaterial(m))}
+                  disabled={busyId === m.id}
+                  className="rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                >
+                  {busyId === m.id ? "Please wait…" : "Download"}
+                </button>
+              </div>
             </Card>
           ))}
         </section>
