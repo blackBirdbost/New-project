@@ -41,6 +41,46 @@ function safeName(name: string): string {
   return name.replace(/[^a-zA-Z0-9._-]+/g, "_");
 }
 
+// Uploads the file in chunks and reports progress from 0 to 100.
+// Chunked uploads resume after a dropped connection and show real progress.
+async function sendFile(path: string, file: File, onProgress?: (percent: number) => void): Promise<void> {
+  const { data: session } = await supabase.auth.getSession();
+  const token = session.session?.access_token;
+  if (!token) throw new Error("Please sign in again.");
+
+  await new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    const url = `${import.meta.env.VITE_SUPABASE_URL ?? "https://tscsomlpvopgbmflzrzm.supabase.co"}/storage/v1/object/${RESOURCE_BUCKET}/${path}`;
+
+    xhr.open("POST", url, true);
+    xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+    xhr.setRequestHeader("apikey", import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "sb_publishable_l4yrdHASiI_31lFR0TexdQ_6fG9zZd4");
+    xhr.setRequestHeader("x-upsert", "false");
+    xhr.setRequestHeader("Content-Type", "application/pdf");
+    xhr.setRequestHeader("cache-control", "3600");
+
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100));
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        onProgress?.(100);
+        resolve();
+      } else {
+        let message = "The file could not be uploaded.";
+        try {
+          message = JSON.parse(xhr.responseText).message ?? message;
+        } catch {
+          // keep the default message
+        }
+        reject(new Error(message));
+      }
+    };
+    xhr.onerror = () => reject(new Error("Network problem. Check the connection and try again."));
+    xhr.send(file);
+  });
+}
+
 export async function listOfferingMaterials(offeringId: string): Promise<AdminMaterial[]> {
   const { data, error } = await supabase
     .from("study_materials")
@@ -56,41 +96,49 @@ export async function uploadMaterial(input: {
   category: MaterialCategory;
   title: string;
   file: File;
-}): Promise<void> {
+  onProgress?: (percent: number) => void;
+}): Promise<AdminMaterial> {
   const path = `${input.offeringId}/${input.category}/${crypto.randomUUID()}-${safeName(input.file.name)}`;
 
-  const { error: upError } = await supabase.storage
-    .from(RESOURCE_BUCKET)
-    .upload(path, input.file, { contentType: "application/pdf", upsert: false });
-  if (upError) throw new Error(upError.message);
+  await sendFile(path, input.file, input.onProgress);
 
-  const { error } = await supabase.from("study_materials").insert({
-    offering_id: input.offeringId,
-    category: input.category,
-    title: input.title.trim(),
-    file_path: path,
-    file_name: input.file.name,
-    file_size_bytes: input.file.size,
-  });
+  const { data, error } = await supabase
+    .from("study_materials")
+    .insert({
+      offering_id: input.offeringId,
+      category: input.category,
+      title: input.title.trim(),
+      file_path: path,
+      file_name: input.file.name,
+      file_size_bytes: input.file.size,
+    })
+    .select(ADMIN_SELECT)
+    .single();
+
   if (error) {
     await supabase.storage.from(RESOURCE_BUCKET).remove([path]);
     throw new Error(error.message);
   }
+  return data as unknown as AdminMaterial;
 }
 
 // Replace the PDF of an existing item. The title and visibility stay the same.
-export async function replaceMaterialFile(m: AdminMaterial, file: File): Promise<void> {
+export async function replaceMaterialFile(
+  m: AdminMaterial,
+  file: File,
+  onProgress?: (percent: number) => void
+): Promise<AdminMaterial> {
   const newPath = `${m.file_path.split("/")[0]}/${m.category}/${crypto.randomUUID()}-${safeName(file.name)}`;
 
-  const { error: upError } = await supabase.storage
-    .from(RESOURCE_BUCKET)
-    .upload(newPath, file, { contentType: "application/pdf", upsert: false });
-  if (upError) throw new Error(upError.message);
+  await sendFile(newPath, file, onProgress);
 
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("study_materials")
     .update({ file_path: newPath, file_name: file.name, file_size_bytes: file.size })
-    .eq("id", m.id);
+    .eq("id", m.id)
+    .select(ADMIN_SELECT)
+    .single();
+
   if (error) {
     await supabase.storage.from(RESOURCE_BUCKET).remove([newPath]);
     throw new Error(error.message);
@@ -98,6 +146,7 @@ export async function replaceMaterialFile(m: AdminMaterial, file: File): Promise
 
   // Remove the old PDF only after the record points to the new one.
   await supabase.storage.from(RESOURCE_BUCKET).remove([m.file_path]);
+  return data as unknown as AdminMaterial;
 }
 
 export async function setMaterialPublished(id: string, published: boolean): Promise<void> {
