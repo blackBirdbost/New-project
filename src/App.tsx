@@ -23,6 +23,7 @@ import ExamReviewPage from "@/pages/student/ExamReviewPage";
 import StudentCertificatesPage from "@/pages/student/CertificatesPage";
 import ProgressPage from "@/pages/student/ProgressPage";
 import ProfilePage from "@/pages/student/ProfilePage";
+import StudentAnnouncementsPage from "@/pages/student/AnnouncementsPage";
 import AdminDashboard from "@/pages/admin/AdminDashboard";
 import StudentsPage from "@/pages/admin/StudentsPage";
 import TeachersPage from "@/pages/admin/TeachersPage";
@@ -44,6 +45,7 @@ import TrainingAdminPage from "@/pages/admin/TrainingAdminPage";
 import AnalyticsPage from "@/pages/admin/AnalyticsPage";
 import SettingsPage from "@/pages/admin/SettingsPage";
 import AuditPage from "@/pages/admin/AuditPage";
+import AnnouncementsPage from "@/pages/admin/AnnouncementsPage";
 import ComingSoon from "@/pages/ComingSoon";
 import { studentNav, adminNav } from "@/config/navigation";
 import { AuthProvider } from "@/modules/authentication/AuthContext";
@@ -54,12 +56,13 @@ const builtStudentPaths = [
   "/student", "/student/subjects", "/student/resources", "/student/training",
   "/student/exam-parts", "/student/examinations", "/student/results",
   "/student/certificates", "/student/progress", "/student/profile",
+  "/student/announcements",
 ];
 const builtAdminPaths = [
   "/admin", "/admin/students", "/admin/teachers", "/admin/roles", "/admin/grades", "/admin/subjects",
   "/admin/chapters", "/admin/questions", "/admin/import", "/admin/training", "/admin/resources",
   "/admin/examinations", "/admin/results", "/admin/grading", "/admin/certificates", "/admin/parts",
-  "/admin/analytics", "/admin/settings", "/admin/audit",
+  "/admin/analytics", "/admin/settings", "/admin/audit", "/admin/announcements",
 ];
 
 export default function App() {
@@ -91,6 +94,7 @@ export default function App() {
             <Route path="certificates" element={<StudentCertificatesPage />} />
             <Route path="progress" element={<ProgressPage />} />
             <Route path="profile" element={<ProfilePage />} />
+            <Route path="announcements" element={<StudentAnnouncementsPage />} />
             <Route path="certificates/:id" element={<CertificatePage />} />
             {studentNav.filter((n) => !builtStudentPaths.includes(n.to)).map((n) => (
               <Route key={n.to} path={n.to.replace("/student/", "")} element={<ComingSoon title={n.label} />} />
@@ -124,6 +128,7 @@ export default function App() {
             <Route path="analytics" element={<AnalyticsPage />} />
             <Route path="settings" element={<SettingsPage />} />
             <Route path="audit" element={<AuditPage />} />
+            <Route path="announcements" element={<AnnouncementsPage />} />
             <Route path="certificates/:id" element={<CertificatePage />} />
             {adminNav.filter((n) => !builtAdminPaths.includes(n.to)).map((n) => (
               <Route key={n.to} path={n.to.replace("/admin/", "")} element={<ComingSoon title={n.label} />} />
