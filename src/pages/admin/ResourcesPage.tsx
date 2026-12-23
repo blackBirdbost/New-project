@@ -1,84 +1,142 @@
-import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
-import Badge from "@/components/ui/Badge";
+import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import EmptyState from "@/components/ui/EmptyState";
 import { inputClass } from "@/components/ui/Field";
 import Spinner from "@/components/ui/Spinner";
-import { listChapters, listOfferings, type Chapter, type Offering } from "@/modules/academics/academicsService";
+import { listOfferings, type Offering } from "@/modules/academics/academicsService";
+import { COMMON, gradeOptions, streamOptions, subjectOptions } from "@/modules/academics/subjectPicker";
 import {
-  formatSize, listResources, openFile, resourceLabels, signedUrl, updateResource, uploadResource,
-  type ResourceRow, type ResourceType,
-} from "@/modules/resources/resourceService";
+  CATEGORIES, categoryInfo, deleteMaterial, formatSize, getMaterialUrl, listOfferingMaterials,
+  MAX_PDF_BYTES, setMaterialPublished, uploadMaterial, type AdminMaterial, type MaterialCategory,
+} from "@/modules/resources/materialService";
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
-const tone = { draft: "warning", published: "success", archived: "danger" } as const;
 
 export default function ResourcesPage() {
   const [offerings, setOfferings] = useState<Offering[]>([]);
-  const [chapters, setChapters] = useState<Chapter[]>([]);
+  const [loadingOfferings, setLoadingOfferings] = useState(true);
+
+  const [grade, setGrade] = useState("");
+  const [streamKey, setStreamKey] = useState("");
   const [offeringId, setOfferingId] = useState("");
-  const [chapterId, setChapterId] = useState("");
-  const [items, setItems] = useState<ResourceRow[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [category, setCategory] = useState<MaterialCategory | "">("");
+
+  const [materials, setMaterials] = useState<AdminMaterial[]>([]);
+  const [loadingMaterials, setLoadingMaterials] = useState(false);
 
   const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [type, setType] = useState<ResourceType>("notes");
   const [file, setFile] = useState<File | null>(null);
   const [fileKey, setFileKey] = useState(0);
-
-  const [editId, setEditId] = useState<string | null>(null);
-  const [eTitle, setETitle] = useState("");
-  const [eDesc, setEDesc] = useState("");
-  const [eType, setEType] = useState<ResourceType>("notes");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    listOfferings().then(setOfferings).catch((e) => setError(msg(e)));
+    listOfferings()
+      .then(setOfferings)
+      .catch((e) => setError(msg(e)))
+      .finally(() => setLoadingOfferings(false));
   }, []);
 
+  const grades = useMemo(() => gradeOptions(offerings), [offerings]);
+  const streams = useMemo(() => (grade ? streamOptions(offerings, Number(grade)) : []), [offerings, grade]);
+  const subjects = useMemo(
+    () => (grade && streamKey ? subjectOptions(offerings, Number(grade), streamKey) : []),
+    [offerings, grade, streamKey]
+  );
+  const needsStream = Number(grade) >= 11;
+  const chosenSubject = subjects.find((s) => s.offeringId === offeringId);
+
   useEffect(() => {
-    setChapterId("");
     if (!offeringId) {
-      setChapters([]);
+      setMaterials([]);
       return;
     }
-    listChapters(offeringId).then((c) => setChapters(c.filter((x) => !x.archived_at))).catch((e) => setError(msg(e)));
+    let active = true;
+    setLoadingMaterials(true);
+    listOfferingMaterials(offeringId)
+      .then((rows) => { if (active) setMaterials(rows); })
+      .catch((e) => { if (active) setError(msg(e)); })
+      .finally(() => { if (active) setLoadingMaterials(false); });
+    return () => { active = false; };
   }, [offeringId]);
 
-  const load = async (id: string) => {
-    setLoading(true);
-    try {
-      setItems(await listResources(id));
-    } catch (e) {
-      setError(msg(e));
-    } finally {
-      setLoading(false);
+  const resetUpload = () => {
+    setTitle("");
+    setFile(null);
+    setFileKey((k) => k + 1);
+  };
+
+  const chooseGrade = (value: string) => {
+    setGrade(value);
+    // Grades 9 and 10 have no stream, so they are always "Common".
+    setStreamKey(Number(value) <= 10 && value ? COMMON : "");
+    setOfferingId("");
+    setCategory("");
+    resetUpload();
+  };
+
+  const chooseStream = (value: string) => {
+    setStreamKey(value);
+    setOfferingId("");
+    setCategory("");
+    resetUpload();
+  };
+
+  const chooseSubject = (value: string) => {
+    setOfferingId(value);
+    setCategory("");
+    resetUpload();
+  };
+
+  const chooseCategory = (c: MaterialCategory) => {
+    setCategory(c);
+    resetUpload();
+    setError(null);
+    setNotice(null);
+  };
+
+  const onFile = (e: ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0] ?? null;
+    setError(null);
+    setNotice(null);
+    if (!f) {
+      setFile(null);
+      return;
+    }
+    if (!f.name.toLowerCase().endsWith(".pdf")) {
+      setError("Only PDF files can be uploaded.");
+      setFile(null);
+      setFileKey((k) => k + 1);
+      return;
+    }
+    if (f.size > MAX_PDF_BYTES) {
+      setError("The file must be smaller than 25 MB.");
+      setFile(null);
+      setFileKey((k) => k + 1);
+      return;
+    }
+    setFile(f);
+    if (!title.trim()) {
+      setTitle(f.name.replace(/\.pdf$/i, "").replace(/[_-]+/g, " "));
     }
   };
 
-  useEffect(() => {
-    if (chapterId) load(chapterId);
-    else setItems([]);
-  }, [chapterId]);
-
-  const groups = useMemo(() => {
-    const map = new Map<string, Offering[]>();
-    offerings.forEach((o) => {
-      const key = `Grade ${o.grade} · ${o.stream ?? "Common"}`;
-      map.set(key, [...(map.get(key) ?? []), o]);
-    });
-    return [...map.entries()];
-  }, [offerings]);
-
-  const run = async (fn: () => Promise<void>) => {
+  const upload = async () => {
+    if (!offeringId || !category || !file) return;
+    if (title.trim().length < 2) {
+      setError("Enter a title for this file.");
+      return;
+    }
     setBusy(true);
     setError(null);
+    setNotice(null);
     try {
-      await fn();
-      await load(chapterId);
+      await uploadMaterial({ offeringId, category, title, file });
+      setNotice(`"${title.trim()}" was uploaded to ${categoryInfo[category].label}.`);
+      resetUpload();
+      setMaterials(await listOfferingMaterials(offeringId));
     } catch (e) {
       setError(msg(e));
     } finally {
@@ -86,126 +144,221 @@ export default function ResourcesPage() {
     }
   };
 
-  const onPick = (e: ChangeEvent<HTMLInputElement>) => setFile(e.target.files?.[0] ?? null);
-
-  const upload = (e: FormEvent) => {
-    e.preventDefault();
-    if (!file || !title.trim()) return;
-    run(async () => {
-      await uploadResource(chapterId, file, { title, description, type });
-      setTitle("");
-      setDescription("");
-      setFile(null);
-      setFileKey((k) => k + 1);
-    });
+  const togglePublish = async (m: AdminMaterial) => {
+    setError(null);
+    setNotice(null);
+    try {
+      await setMaterialPublished(m.id, !m.is_published);
+      setMaterials((prev) => prev.map((x) => (x.id === m.id ? { ...x, is_published: !m.is_published } : x)));
+    } catch (e) {
+      setError(msg(e));
+    }
   };
 
-  const preview = (r: ResourceRow) => run(async () => openFile(await signedUrl(r.file_path)));
-
-  const startEdit = (r: ResourceRow) => {
-    setEditId(r.id);
-    setETitle(r.title);
-    setEDesc(r.description ?? "");
-    setEType(r.resource_type);
+  const remove = async (m: AdminMaterial) => {
+    if (!window.confirm(`Delete "${m.title}"? Students will no longer see it.`)) return;
+    setError(null);
+    setNotice(null);
+    try {
+      await deleteMaterial(m);
+      setMaterials((prev) => prev.filter((x) => x.id !== m.id));
+    } catch (e) {
+      setError(msg(e));
+    }
   };
+
+  const preview = async (m: AdminMaterial) => {
+    const w = window.open("", "_blank");
+    try {
+      const url = await getMaterialUrl(m.file_path);
+      if (w) w.location.href = url;
+    } catch (e) {
+      w?.close();
+      setError(msg(e));
+    }
+  };
+
+  const countFor = (c: MaterialCategory) => materials.filter((m) => m.category === c).length;
 
   return (
-    <div className="space-y-5">
+    <div className="mx-auto max-w-2xl space-y-5">
       <div>
-        <h1 className="text-2xl font-bold">PDF resources</h1>
-        <p className="text-muted">Upload textbooks, notes, worksheets and revision material for a chapter.</p>
+        <h1 className="text-2xl font-bold">Learning resources</h1>
+        <p className="text-muted">
+          Upload teacher guides, text books and note books. Students see them under their grade and stream.
+        </p>
       </div>
 
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-bad">{error}</p>}
+      {notice && <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-ok">{notice}</p>}
 
-      <Card className="grid gap-3 sm:grid-cols-2">
-        <label className="block text-sm font-semibold">Subject
-          <select className={inputClass} value={offeringId} onChange={(e) => setOfferingId(e.target.value)}>
-            <option value="">Select a subject</option>
-            {groups.map(([g, list]) => (
-              <optgroup key={g} label={g}>
-                {list.map((o) => <option key={o.id} value={o.id}>{o.subjectName}</option>)}
-              </optgroup>
-            ))}
-          </select>
-        </label>
-        <label className="block text-sm font-semibold">Chapter
-          <select className={inputClass} value={chapterId} disabled={!offeringId} onChange={(e) => setChapterId(e.target.value)}>
-            <option value="">Select a chapter</option>
-            {chapters.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
-          </select>
-        </label>
-      </Card>
-
-      {offeringId && chapters.length === 0 && (
-        <EmptyState title="No chapters in this subject" description="Add a chapter first, then upload resources to it." action={<Button to={`/admin/subjects/${offeringId}`} variant="secondary">Manage chapters</Button>} />
-      )}
-
-      {chapterId && (
+      {loadingOfferings ? (
+        <Spinner label="Loading subjects" />
+      ) : (
         <>
-          <Card>
-            <form onSubmit={upload} className="space-y-3">
-              <h2 className="text-lg font-bold">Upload a PDF</h2>
-              <input className={inputClass} placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
-              <textarea className={inputClass} rows={2} placeholder="Description (optional)" value={description} onChange={(e) => setDescription(e.target.value)} />
-              <select className={inputClass} value={type} onChange={(e) => setType(e.target.value as ResourceType)}>
-                {(Object.keys(resourceLabels) as ResourceType[]).map((t) => <option key={t} value={t}>{resourceLabels[t]}</option>)}
+          <Card className="space-y-4">
+            <h2 className="text-lg font-bold">1. Grade</h2>
+            <label className="block text-sm font-semibold">
+              Grade
+              <select className={inputClass} value={grade} onChange={(e) => chooseGrade(e.target.value)}>
+                <option value="">Select a grade</option>
+                {grades.map((g) => (
+                  <option key={g} value={g}>Grade {g}</option>
+                ))}
               </select>
-              <input key={fileKey} type="file" accept="application/pdf,.pdf" onChange={onPick} className="block w-full text-sm" />
-              <p className="text-sm text-muted">PDF only, up to 20 MB. New uploads start as drafts and are hidden from students until you publish them.</p>
-              <Button type="submit" disabled={busy || !file || !title.trim()}>{busy ? "Working" : "Upload"}</Button>
-            </form>
+            </label>
           </Card>
 
-          {loading ? (
-            <Spinner label="Loading resources" />
-          ) : items.length === 0 ? (
-            <EmptyState title="No resources yet" description="Upload the first PDF for this chapter." />
-          ) : (
-            <div className="space-y-3">
-              {items.map((r) => (
-                <Card key={r.id} className="space-y-3">
-                  {editId === r.id ? (
-                    <div className="space-y-2">
-                      <input className={inputClass} value={eTitle} onChange={(e) => setETitle(e.target.value)} />
-                      <textarea className={inputClass} rows={2} value={eDesc} onChange={(e) => setEDesc(e.target.value)} />
-                      <select className={inputClass} value={eType} onChange={(e) => setEType(e.target.value as ResourceType)}>
-                        {(Object.keys(resourceLabels) as ResourceType[]).map((t) => <option key={t} value={t}>{resourceLabels[t]}</option>)}
-                      </select>
-                      <div className="flex gap-2">
-                        <Button disabled={busy || !eTitle.trim()} onClick={() => run(async () => { await updateResource(r.id, { title: eTitle.trim(), description: eDesc.trim() || null, resource_type: eType }); setEditId(null); })}>Save</Button>
-                        <Button variant="secondary" onClick={() => setEditId(null)}>Cancel</Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="font-display text-lg font-bold">{r.title}</p>
-                          {r.description && <p className="text-sm text-muted">{r.description}</p>}
-                          <p className="mt-1 text-sm text-muted">{resourceLabels[r.resource_type]} · {formatSize(r.file_size)} · {new Date(r.created_at).toLocaleDateString()}</p>
+          {needsStream && (
+            <Card className="space-y-4">
+              <h2 className="text-lg font-bold">2. Stream</h2>
+              <label className="block text-sm font-semibold">
+                Stream
+                <select className={inputClass} value={streamKey} disabled={!grade} onChange={(e) => chooseStream(e.target.value)}>
+                  <option value="">Select a stream</option>
+                  {streams.filter((s) => s.key !== COMMON).map((s) => (
+                    <option key={s.key} value={s.key}>{s.label}</option>
+                  ))}
+                </select>
+              </label>
+            </Card>
+          )}
+
+          <Card className="space-y-4">
+            <h2 className="text-lg font-bold">{needsStream ? "3" : "2"}. Subject</h2>
+            <label className="block text-sm font-semibold">
+              Subject
+              <select
+                className={inputClass}
+                value={offeringId}
+                disabled={!streamKey}
+                onChange={(e) => chooseSubject(e.target.value)}
+              >
+                <option value="">{streamKey ? "Select a subject" : "Choose a grade first"}</option>
+                {subjects.map((s) => (
+                  <option key={s.offeringId} value={s.offeringId}>{s.label}</option>
+                ))}
+              </select>
+            </label>
+            {chosenSubject && (
+              <p className="rounded-lg bg-ink-tint px-3 py-2 text-sm">
+                Grade {grade}
+                {needsStream && streamKey !== COMMON ? ` · ${streamKey}` : ""} ·{" "}
+                <span className="font-semibold">{chosenSubject.label}</span>
+              </p>
+            )}
+          </Card>
+
+          {chosenSubject && (
+            <Card className="space-y-4">
+              <h2 className="text-lg font-bold">{needsStream ? "4" : "3"}. Material type</h2>
+              <div className="grid grid-cols-3 gap-2">
+                {CATEGORIES.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-pressed={category === c}
+                    onClick={() => chooseCategory(c)}
+                    className={`rounded-lg border px-2 py-3 text-center min-h-[64px] ${
+                      category === c ? "border-ink bg-ink text-white" : "border-line bg-white"
+                    }`}
+                  >
+                    <span className="block text-sm font-bold">{categoryInfo[c].label}</span>
+                    <span className={`block text-xs ${category === c ? "text-white/80" : "text-muted"}`}>
+                      {countFor(c)} file{countFor(c) === 1 ? "" : "s"}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </Card>
+          )}
+
+          {chosenSubject && category && (
+            <Card className="space-y-4">
+              <h2 className="text-lg font-bold">
+                {needsStream ? "5" : "4"}. Upload {categoryInfo[category].label}
+              </h2>
+
+              <label className="block text-sm font-semibold">
+                Title
+                <input
+                  className={inputClass}
+                  value={title}
+                  placeholder="For example: Biology Grade 10 Teacher Guide"
+                  onChange={(e) => setTitle(e.target.value)}
+                />
+              </label>
+
+              <label className="block text-sm font-semibold">
+                PDF file (up to 25 MB)
+                <input
+                  key={fileKey}
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  onChange={onFile}
+                  disabled={busy}
+                  className="mt-1 block w-full text-sm"
+                />
+              </label>
+
+              {file && (
+                <p className="text-sm text-muted">Selected: {file.name} · {formatSize(file.size)}</p>
+              )}
+
+              <div className="flex flex-wrap gap-2">
+                <Button disabled={busy || !file || title.trim().length < 2} onClick={upload}>
+                  {busy ? "Uploading…" : "Upload file"}
+                </Button>
+                <Button variant="secondary" disabled={busy} onClick={resetUpload}>Clear</Button>
+              </div>
+            </Card>
+          )}
+
+          {offeringId && (
+            <section className="space-y-3">
+              <h2 className="text-lg font-bold">Uploaded for {chosenSubject?.label ?? "this subject"}</h2>
+
+              {loadingMaterials && <Spinner label="Loading files" />}
+
+              {!loadingMaterials && materials.length === 0 && (
+                <EmptyState title="No files yet" description="Uploaded guides, text books and note books will be listed here." />
+              )}
+
+              {!loadingMaterials && CATEGORIES.map((c) => {
+                const list = materials.filter((m) => m.category === c);
+                if (list.length === 0) return null;
+                return (
+                  <div key={c} className="space-y-2">
+                    <p className="text-sm font-bold text-muted">{categoryInfo[c].label} ({list.length})</p>
+                    {list.map((m) => (
+                      <Card key={m.id} className="space-y-3">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="font-semibold">{m.title}</p>
+                            <p className="truncate text-sm text-muted">
+                              {m.file_name} · {formatSize(m.file_size_bytes)}
+                            </p>
+                          </div>
+                          <span className={`shrink-0 text-xs font-semibold ${m.is_published ? "text-ok" : "text-muted"}`}>
+                            {m.is_published ? "Visible" : "Hidden"}
+                          </span>
                         </div>
-                        <Badge tone={tone[r.status]}>{r.status}</Badge>
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        <Button variant="secondary" disabled={busy} onClick={() => preview(r)}>Open PDF</Button>
-                        {r.status !== "archived" && <Button variant="secondary" disabled={busy} onClick={() => startEdit(r)}>Edit</Button>}
-                        {r.status === "draft" && <Button disabled={busy} onClick={() => run(() => updateResource(r.id, { status: "published" }))}>Publish</Button>}
-                        {r.status === "published" && <Button variant="secondary" disabled={busy} onClick={() => run(() => updateResource(r.id, { status: "draft" }))}>Unpublish</Button>}
-                        {r.status !== "archived" ? (
-                          <Button variant="ghost" disabled={busy} onClick={() => { if (window.confirm(`Archive "${r.title}"? Students will no longer see it.`)) run(() => updateResource(r.id, { status: "archived" })); }}>Archive</Button>
-                        ) : (
-                          <Button variant="ghost" disabled={busy} onClick={() => run(() => updateResource(r.id, { status: "draft" }))}>Restore as draft</Button>
-                        )}
-                      </div>
-                    </>
-                  )}
-                </Card>
-              ))}
-            </div>
+                        <div className="flex flex-wrap gap-2">
+                          <Button variant="secondary" onClick={() => preview(m)}>Open</Button>
+                          <Button variant="secondary" onClick={() => togglePublish(m)}>
+                            {m.is_published ? "Hide from students" : "Show to students"}
+                          </Button>
+                          <Button variant="ghost" onClick={() => remove(m)}>Delete</Button>
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                );
+              })}
+            </section>
           )}
         </>
       )}
     </div>
   );
-    }
+}
