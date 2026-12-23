@@ -37,6 +37,10 @@ export interface StudentMaterial {
 
 const ADMIN_SELECT = "id, category, title, file_path, file_name, file_size_bytes, is_published, created_at";
 
+function safeName(name: string): string {
+  return name.replace(/[^a-zA-Z0-9._-]+/g, "_");
+}
+
 export async function listOfferingMaterials(offeringId: string): Promise<AdminMaterial[]> {
   const { data, error } = await supabase
     .from("study_materials")
@@ -53,8 +57,7 @@ export async function uploadMaterial(input: {
   title: string;
   file: File;
 }): Promise<void> {
-  const safeName = input.file.name.replace(/[^a-zA-Z0-9._-]+/g, "_");
-  const path = `${input.offeringId}/${input.category}/${crypto.randomUUID()}-${safeName}`;
+  const path = `${input.offeringId}/${input.category}/${crypto.randomUUID()}-${safeName(input.file.name)}`;
 
   const { error: upError } = await supabase.storage
     .from(RESOURCE_BUCKET)
@@ -70,10 +73,31 @@ export async function uploadMaterial(input: {
     file_size_bytes: input.file.size,
   });
   if (error) {
-    // Remove the file if the record could not be saved, so nothing is left behind.
     await supabase.storage.from(RESOURCE_BUCKET).remove([path]);
     throw new Error(error.message);
   }
+}
+
+// Replace the PDF of an existing item. The title and visibility stay the same.
+export async function replaceMaterialFile(m: AdminMaterial, file: File): Promise<void> {
+  const newPath = `${m.file_path.split("/")[0]}/${m.category}/${crypto.randomUUID()}-${safeName(file.name)}`;
+
+  const { error: upError } = await supabase.storage
+    .from(RESOURCE_BUCKET)
+    .upload(newPath, file, { contentType: "application/pdf", upsert: false });
+  if (upError) throw new Error(upError.message);
+
+  const { error } = await supabase
+    .from("study_materials")
+    .update({ file_path: newPath, file_name: file.name, file_size_bytes: file.size })
+    .eq("id", m.id);
+  if (error) {
+    await supabase.storage.from(RESOURCE_BUCKET).remove([newPath]);
+    throw new Error(error.message);
+  }
+
+  // Remove the old PDF only after the record points to the new one.
+  await supabase.storage.from(RESOURCE_BUCKET).remove([m.file_path]);
 }
 
 export async function setMaterialPublished(id: string, published: boolean): Promise<void> {
@@ -87,10 +111,28 @@ export async function deleteMaterial(m: AdminMaterial): Promise<void> {
   await supabase.storage.from(RESOURCE_BUCKET).remove([m.file_path]);
 }
 
-export async function getMaterialUrl(path: string): Promise<string> {
-  const { data, error } = await supabase.storage.from(RESOURCE_BUCKET).createSignedUrl(path, 600);
+export async function getMaterialUrl(path: string, asDownload = false): Promise<string> {
+  const { data, error } = await supabase.storage
+    .from(RESOURCE_BUCKET)
+    .createSignedUrl(path, 600, asDownload ? { download: true } : undefined);
   if (error || !data) throw new Error(error?.message ?? "This file could not be opened.");
   return data.signedUrl;
+}
+
+// Starts a real file download (saved to Downloads), not a new tab.
+export async function downloadMaterial(m: { file_path: string; file_name: string }): Promise<void> {
+  const url = await getMaterialUrl(m.file_path, true);
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("The file could not be downloaded.");
+  const blob = await res.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = objectUrl;
+  a.download = m.file_name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 }
 
 export async function listMyMaterials(): Promise<StudentMaterial[]> {
