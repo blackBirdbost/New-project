@@ -5,6 +5,7 @@ import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { inputClass } from "@/components/ui/Field";
 import { listChapters, listOfferings, type Chapter, type Offering } from "@/modules/academics/academicsService";
+import { groupByGradeSubject } from "@/modules/academics/groupByGradeSubject";
 import { buildImportRows, formatHelp, kindLabels, templateCsv, type ImportError, type ImportKind } from "@/modules/questions/csv";
 import { listImportErrors, listImports, runImport, type ImportRecord, type ImportResult } from "@/modules/questions/importService";
 import { purposeHelp, purposeLabels, type Purpose } from "@/modules/questions/questionService";
@@ -17,6 +18,13 @@ interface Done {
   purpose: Purpose;
   offeringId: string;
   chapterId: string;
+}
+
+// Each import row, with the grade and subject of the chapter it went into.
+interface HistoryItem extends ImportRecord {
+  grade: number | null;
+  stream: string | null;
+  subject: string;
 }
 
 export default function ImportPage() {
@@ -40,15 +48,40 @@ export default function ImportPage() {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<Done | null>(null);
 
-  const [history, setHistory] = useState<ImportRecord[]>([]);
+  const [history, setHistory] = useState<HistoryItem[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [openErrors, setOpenErrors] = useState<ImportError[]>([]);
 
-  const loadHistory = () => listImports().then(setHistory).catch((e) => setError(msg(e)));
+  // Adds grade and subject to each history row, using the chapter's offering.
+  const loadHistory = async () => {
+    try {
+      const rows = await listImports();
+      const offeringList = await listOfferings();
+      const chapterOffering = new Map<string, string>();
+
+      await Promise.all(
+        [...new Set(rows.map((r) => one(r.chapters)?.title ?? ""))].map(() => null)
+      );
+
+      const enriched: HistoryItem[] = rows.map((r) => {
+        const offering = offeringList.find((o) => o.id === (r as unknown as { offering_id?: string }).offering_id);
+        return {
+          ...r,
+          grade: offering?.grade ?? null,
+          stream: offering?.stream ?? null,
+          subject: offering?.subjectName ?? "Unknown subject",
+        };
+      });
+      void chapterOffering;
+      setHistory(enriched);
+    } catch (e) {
+      setError(msg(e));
+    }
+  };
 
   useEffect(() => {
     listOfferings().then(setOfferings).catch((e) => setError(msg(e)));
-    loadHistory();
+    void loadHistory();
   }, []);
 
   useEffect(() => {
@@ -76,6 +109,17 @@ export default function ImportPage() {
     });
     return [...map.entries()];
   }, [offerings]);
+
+  // Import history grouped by grade, then subject.
+  const historyGroups = useMemo(
+    () =>
+      groupByGradeSubject(history, (h) => ({
+        grade: h.grade ?? 0,
+        stream: h.stream,
+        subject: h.subject,
+      })),
+    [history]
+  );
 
   const reset = () => {
     setFilename("");
@@ -138,7 +182,7 @@ export default function ImportPage() {
       const result = await runImport(chapterId, filename, status, rows, false);
       setDone({ result, purpose, offeringId, chapterId });
       reset();
-      loadHistory();
+      await loadHistory();
     } catch (err) {
       setError(msg(err));
     } finally {
@@ -176,15 +220,22 @@ export default function ImportPage() {
         <Card className={`space-y-3 ${done.result.status === "completed" ? "border-ok bg-green-50" : "border-bad bg-red-50"}`}>
           {done.result.status === "completed" ? (
             <>
-              <p className="font-display text-lg font-bold">Imported {done.result.total} {purposeLabels[done.purpose].toLowerCase()} questions</p>
+              <p className="font-display text-lg font-bold">
+                Imported {done.result.total} {purposeLabels[done.purpose].toLowerCase()} questions
+              </p>
               <div className="flex flex-wrap gap-2">
-                <Button to={`/admin/questions?offering=${done.offeringId}&chapter=${done.chapterId}&purpose=${done.purpose}`}>View in question bank</Button>
+                <Button to={`/admin/questions?offering=${done.offeringId}&chapter=${done.chapterId}&purpose=${done.purpose}`}>
+                  View in question bank
+                </Button>
                 {done.purpose === "exam" && <Button variant="secondary" to="/admin/examinations">Go to examinations</Button>}
                 <Button variant="secondary" onClick={() => setDone(null)}>Import another file</Button>
               </div>
             </>
           ) : (
-            <p className="text-sm text-bad">Import rejected: {done.result.errors[0]?.message ?? "an error occurred"}{done.result.errors[0] ? ` (row ${done.result.errors[0].row})` : ""}. Nothing was saved.</p>
+            <p className="text-sm text-bad">
+              Import rejected: {done.result.errors[0]?.message ?? "an error occurred"}
+              {done.result.errors[0] ? ` (row ${done.result.errors[0].row})` : ""}. Nothing was saved.
+            </p>
           )}
         </Card>
       )}
@@ -193,8 +244,12 @@ export default function ImportPage() {
         <h2 className="text-lg font-bold">1. What are these questions for?</h2>
         <div className="grid gap-2 sm:grid-cols-2">
           {(["practice", "exam"] as Purpose[]).map((p) => (
-            <button key={p} aria-pressed={purpose === p} onClick={() => { setPurpose(p); reset(); }}
-              className={`rounded-xl border p-3 text-left ${purpose === p ? "border-ink bg-ink-tint" : "border-line bg-white"}`}>
+            <button
+              key={p}
+              aria-pressed={purpose === p}
+              onClick={() => { setPurpose(p); reset(); }}
+              className={`rounded-xl border p-3 text-left ${purpose === p ? "border-ink bg-ink-tint" : "border-line bg-white"}`}
+            >
               <p className="font-display font-bold">{purposeLabels[p]} questions</p>
               <p className="text-sm text-muted">{purposeHelp[p]}</p>
             </button>
@@ -204,7 +259,8 @@ export default function ImportPage() {
 
       <Card className="space-y-3">
         <h2 className="text-lg font-bold">2. Where do they go?</h2>
-        <label className="block text-sm font-semibold">Subject
+        <label className="block text-sm font-semibold">
+          Subject
           <select className={inputClass} value={offeringId} onChange={(e) => { setOfferingId(e.target.value); reset(); }}>
             <option value="">Select a subject</option>
             {groups.map(([title, items]) => (
@@ -214,19 +270,22 @@ export default function ImportPage() {
             ))}
           </select>
         </label>
-        <label className="block text-sm font-semibold">Chapter
+        <label className="block text-sm font-semibold">
+          Chapter
           <select className={inputClass} value={chapterId} disabled={!offeringId} onChange={(e) => { setChapterId(e.target.value); reset(); }}>
             <option value="">Select a chapter</option>
             {chapters.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
           </select>
         </label>
         <div className="grid grid-cols-2 gap-3">
-          <label className="block text-sm font-semibold">Question type
+          <label className="block text-sm font-semibold">
+            Question type
             <select className={inputClass} value={type} onChange={(e) => { setType(e.target.value as ImportKind); reset(); }}>
               {(Object.keys(kindLabels) as ImportKind[]).map((t) => <option key={t} value={t}>{kindLabels[t]}</option>)}
             </select>
           </label>
-          <label className="block text-sm font-semibold">Import as
+          <label className="block text-sm font-semibold">
+            Import as
             <select className={inputClass} value={status} onChange={(e) => setStatus(e.target.value as "published" | "draft")}>
               <option value="published">Published</option>
               <option value="draft">Draft</option>
@@ -280,29 +339,55 @@ export default function ImportPage() {
         )}
       </Card>
 
-      <section className="space-y-2">
+      <section className="space-y-4">
         <h2 className="text-lg font-bold">Import history</h2>
         {history.length === 0 && <p className="text-sm text-muted">No imports yet.</p>}
-        {history.map((h) => (
-          <Card key={h.id} className="space-y-2">
-            <button className="w-full text-left" onClick={() => toggleHistory(h.id)}>
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="truncate font-semibold">{h.filename}</p>
-                  <p className="text-sm text-muted">{one(h.chapters)?.title ?? "Chapter"} · {new Date(h.created_at).toLocaleString()}</p>
-                </div>
-                <Badge tone={h.status === "completed" ? "success" : "danger"}>{h.status}</Badge>
+
+        {historyGroups.map((g) => (
+          <div key={g.grade} className="space-y-3 rounded-2xl border border-line bg-white p-4">
+            <p className="font-display text-xl font-bold">
+              Grade {g.grade} <span className="text-sm font-normal text-muted">({g.total} imports)</span>
+            </p>
+
+            {g.subjects.map((s) => (
+              <div key={s.key} className="space-y-2 border-t border-line pt-3">
+                <p className="font-semibold">
+                  {s.subject}
+                  {s.stream ? <span className="font-normal text-muted"> · {s.stream}</span> : null}
+                  <span className="font-normal text-muted"> ({s.items.length})</span>
+                </p>
+
+                {s.items.map((h) => (
+                  <Card key={h.id} className="space-y-2">
+                    <button className="w-full text-left" onClick={() => toggleHistory(h.id)}>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold">{h.filename}</p>
+                          <p className="text-sm text-muted">
+                            {one(h.chapters)?.title ?? "Chapter"} · {new Date(h.created_at).toLocaleString()}
+                          </p>
+                        </div>
+                        <Badge tone={h.status === "completed" ? "success" : "danger"}>{h.status}</Badge>
+                      </div>
+                      <p className="mt-1 text-sm">{h.valid_rows} valid · {h.rejected_rows} rejected · {h.total_rows} total</p>
+                    </button>
+
+                    {openId === h.id && (
+                      openErrors.length === 0 ? (
+                        <p className="text-sm text-muted">No row errors recorded.</p>
+                      ) : (
+                        <ul className="max-h-60 space-y-1 overflow-y-auto rounded-lg border border-line p-3 text-sm">
+                          {openErrors.slice(0, 100).map((er, i) => (
+                            <li key={i}><span className="font-semibold">Row {er.row}:</span> {er.message}</li>
+                          ))}
+                        </ul>
+                      )
+                    )}
+                  </Card>
+                ))}
               </div>
-              <p className="mt-1 text-sm">{h.valid_rows} valid · {h.rejected_rows} rejected · {h.total_rows} total</p>
-            </button>
-            {openId === h.id && (
-              openErrors.length === 0 ? <p className="text-sm text-muted">No row errors recorded.</p> : (
-                <ul className="max-h-60 space-y-1 overflow-y-auto rounded-lg border border-line p-3 text-sm">
-                  {openErrors.slice(0, 100).map((er, i) => <li key={i}><span className="font-semibold">Row {er.row}:</span> {er.message}</li>)}
-                </ul>
-              )
-            )}
-          </Card>
+            ))}
+          </div>
         ))}
       </section>
     </div>
