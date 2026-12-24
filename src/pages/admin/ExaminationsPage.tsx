@@ -5,6 +5,7 @@ import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import EmptyState from "@/components/ui/EmptyState";
 import Spinner from "@/components/ui/Spinner";
+import GiveExam from "@/features/reports/GiveExam";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { groupByGradeSubject } from "@/modules/academics/groupByGradeSubject";
 import {
@@ -84,7 +85,7 @@ export default function ExaminationsPage() {
     setNotice(null);
     try {
       const n = await countAttempts(exam.id);
-      if (!window.confirm(`Delete "${exam.title}" forever? ${n} student attempt(s) and their results will be removed. This cannot be undone.`)) return;
+      if (!window.confirm(`Delete "${exam.title}" forever? ${n} student attempt(s), their results and certificates will be removed. This cannot be undone.`)) return;
       await deleteExam(exam.id);
       setExams((prev) => prev.filter((x) => x.id !== exam.id));
       setNotice(`"${exam.title}" was deleted.`);
@@ -179,6 +180,7 @@ export default function ExaminationsPage() {
                         <p className="text-sm text-muted">{when(e.starts_at)} to {when(e.ends_at)}</p>
                       </Card>
                     </Link>
+                    <GiveExam examId={e.id} />
                     {isSuper && (
                       <Button variant="ghost" className="text-bad" disabled={busy} onClick={() => remove(e)}>
                         Delete permanently
