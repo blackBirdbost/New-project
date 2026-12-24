@@ -47,6 +47,8 @@ import SettingsPage from "@/pages/admin/SettingsPage";
 import AuditPage from "@/pages/admin/AuditPage";
 import AnnouncementsPage from "@/pages/admin/AnnouncementsPage";
 import ComingSoon from "@/pages/ComingSoon";
+import StudentMockExams from "@/features/student-mock-exam/StudentMockExams";
+import AdminMockExams from "@/features/admin-mock-exam/AdminMockExams";
 import { studentNav, adminNav } from "@/config/navigation";
 import { AuthProvider } from "@/modules/authentication/AuthContext";
 import RequireAuth from "@/modules/authentication/RequireAuth";
@@ -56,13 +58,14 @@ const builtStudentPaths = [
   "/student", "/student/subjects", "/student/resources", "/student/training",
   "/student/exam-parts", "/student/examinations", "/student/results",
   "/student/certificates", "/student/progress", "/student/profile",
-  "/student/announcements",
+  "/student/announcements", "/student/mock-exams",
 ];
 const builtAdminPaths = [
   "/admin", "/admin/students", "/admin/teachers", "/admin/roles", "/admin/grades", "/admin/subjects",
   "/admin/chapters", "/admin/questions", "/admin/import", "/admin/training", "/admin/resources",
   "/admin/examinations", "/admin/results", "/admin/grading", "/admin/certificates", "/admin/parts",
   "/admin/analytics", "/admin/settings", "/admin/audit", "/admin/announcements",
+  "/admin/mock-exams",
 ];
 
 export default function App() {
@@ -89,55 +92,7 @@ export default function App() {
             <Route path="exam-parts" element={<ExamPartsPage />} />
             <Route path="examinations" element={<StudentExaminationsPage />} />
             <Route path="examinations/attempt/:attemptId" element={<ExamAttemptPage />} />
+            <Route path="mock-exams" element={<StudentMockExams />} />
             <Route path="results" element={<StudentResultsPage />} />
             <Route path="results/:attemptId" element={<ExamReviewPage />} />
             <Route path="certificates" element={<StudentCertificatesPage />} />
-            <Route path="progress" element={<ProgressPage />} />
-            <Route path="profile" element={<ProfilePage />} />
-            <Route path="announcements" element={<StudentAnnouncementsPage />} />
-            <Route path="certificates/:id" element={<CertificatePage />} />
-            {studentNav.filter((n) => !builtStudentPaths.includes(n.to)).map((n) => (
-              <Route key={n.to} path={n.to.replace("/student/", "")} element={<ComingSoon title={n.label} />} />
-            ))}
-          </Route>
-        </Route>
-
-        <Route element={<RequireAuth allow={["super_admin", "teacher"]} />}>
-          <Route path="admin" element={<AdminLayout />}>
-            <Route index element={<AdminDashboard />} />
-            <Route path="students" element={<StudentsPage />} />
-            <Route path="teachers" element={<TeachersPage />} />
-            <Route path="roles" element={<RolesPage />} />
-            <Route path="grades" element={<GradesPage />} />
-            <Route path="subjects" element={<SubjectsPage />} />
-            <Route path="subjects/:offeringId" element={<ChaptersPage />} />
-            <Route path="chapters" element={<SubjectsPage />} />
-            <Route path="questions" element={<QuestionsPage />} />
-            <Route path="questions/new" element={<QuestionFormPage />} />
-            <Route path="questions/:questionId" element={<QuestionFormPage />} />
-            <Route path="import" element={<ImportPage />} />
-            <Route path="training" element={<TrainingAdminPage />} />
-            <Route path="resources" element={<ResourcesPage />} />
-            <Route path="examinations" element={<ExaminationsPage />} />
-            <Route path="examinations/new" element={<ExamFormPage />} />
-            <Route path="examinations/:examId" element={<ExamFormPage />} />
-            <Route path="results" element={<ResultsPage />} />
-            <Route path="grading" element={<GradingPage />} />
-            <Route path="certificates" element={<AdminCertificatesPage />} />
-            <Route path="parts" element={<PartsPage />} />
-            <Route path="analytics" element={<AnalyticsPage />} />
-            <Route path="settings" element={<SettingsPage />} />
-            <Route path="audit" element={<AuditPage />} />
-            <Route path="announcements" element={<AnnouncementsPage />} />
-            <Route path="certificates/:id" element={<CertificatePage />} />
-            {adminNav.filter((n) => !builtAdminPaths.includes(n.to)).map((n) => (
-              <Route key={n.to} path={n.to.replace("/admin/", "")} element={<ComingSoon title={n.label} />} />
-            ))}
-          </Route>
-        </Route>
-
-        <Route path="*" element={<NotFound />} />
-      </Routes>
-    </AuthProvider>
-  );
-}
