@@ -154,3 +154,9 @@ export async function closeExpiredAttempts(): Promise<number> {
   if (error) throw new Error(error.message);
   return data as unknown as number;
 }
+
+
+export async function setExamStatus(id: string, status: "draft" | "published" | "archived"): Promise<void> {
+  const { error } = await supabase.from("examinations").update({ status }).eq("id", id);
+  if (error) throw new Error(error.message);
+}
