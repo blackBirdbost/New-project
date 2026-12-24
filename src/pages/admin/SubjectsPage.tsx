@@ -17,9 +17,16 @@ export default function SubjectsPage() {
       .finally(() => setLoading(false));
   }, []);
 
+  // Grade 9 at the top, then 10, 11 and 12. Subjects A to Z inside each group.
   const groups = useMemo(() => {
+    const sorted = [...offerings].sort(
+      (a, b) =>
+        Number(a.grade) - Number(b.grade) ||
+        (a.stream ?? "").localeCompare(b.stream ?? "") ||
+        a.subjectName.localeCompare(b.subjectName),
+    );
     const map = new Map<string, Offering[]>();
-    offerings.forEach((o) => {
+    sorted.forEach((o) => {
       const key = `Grade ${o.grade} · ${o.stream ?? "Common"}`;
       map.set(key, [...(map.get(key) ?? []), o]);
     });
