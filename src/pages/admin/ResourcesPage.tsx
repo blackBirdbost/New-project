@@ -154,8 +154,11 @@ export default function ResourcesPage() {
     const label = categoryInfo[category].label;
     const savedTitle = title.trim();
     try {
-      const saved = await uploadMaterial({
+     const saved = await uploadMaterial({
         offeringId,
+        grade,
+        stream: needsStream ? streamKey : "",
+        subject: chosenSubject?.label ?? "",
         category,
         title: savedTitle,
         file,
