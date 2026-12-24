@@ -59,7 +59,8 @@ function segment(s: string): string {
   return s.trim().replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 }
 
-// Example: Learning-Resource/Grade-11/Natural-Science/Physics/TB/1735000000-chapter1.pdf
+// DBBYTE buckets are flat, so the folder details go into the file name.
+// Example: Learning-Resource_Grade-11_Natural-Science_Physics_TB_1735000000000-chapter1.pdf
 function dbbyteKeyFor(input: {
   grade: string;
   stream: string;
@@ -71,8 +72,8 @@ function dbbyteKeyFor(input: {
   if (input.stream) parts.push(segment(input.stream));
   parts.push(segment(input.subject) || "General");
   parts.push(categoryInfo[input.category].short);
-  parts.push(`${Date.now()}-${safeName(input.file.name)}`);
-  return parts.join("/");
+  const name = `${parts.join("_")}_${Date.now()}-${safeName(input.file.name)}`;
+  return name.slice(0, 250);
 }
 
 async function accessToken(): Promise<string> {
@@ -191,7 +192,7 @@ export async function uploadMaterial(input: {
   // 2. Browser sends the file directly to DBBYTE.
   await sendToDbbyte({ url: link.url, method: link.method }, input.file, input.onProgress);
 
-  // 3. Save the DBBYTE path in the database, so students can read or download it.
+  // 3. Save the DBBYTE name in the database, so students can read or download it.
   const { data, error } = await supabase
     .from("study_materials")
     .insert({
