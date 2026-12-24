@@ -1,3 +1,4 @@
+import { AdminReports } from "@/features/reports/SubjectReports";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import Badge from "@/components/ui/Badge";
@@ -55,6 +56,7 @@ export default function AdminCertificatesPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">Certificates</h1>
+      <AdminReports />
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-bad">{error}</p>}
 
       <input type="search" className={inputClass} placeholder="Search by student name, ID or certificate number" value={search} onChange={(e) => setSearch(e.target.value)} />
