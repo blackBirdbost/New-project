@@ -5,13 +5,13 @@ import Card from "@/components/ui/Card";
 import EmptyState from "@/components/ui/EmptyState";
 import { inputClass } from "@/components/ui/Field";
 import Spinner from "@/components/ui/Spinner";
+import { supabase } from "@/integrations/supabase/client";
 import { listOfferings, type Offering } from "@/modules/academics/academicsService";
 import { gradeOptions, streamOptions, subjectOptions } from "@/modules/academics/subjectPicker";
 import { groupByGradeSubject } from "@/modules/academics/groupByGradeSubject";
 import type { ImportError } from "@/modules/questions/csv";
 import type { QStatus } from "@/modules/questions/questionService";
 
-// Relative imports for the paper modules, as in the existing page.
 import { buildPaperRows, paperTemplateCsv } from "../../modules/papers/paperCsv";
 import {
   deletePaper, importPaper, listCategories, listPapers, paperGrade, paperStream, paperSubject,
@@ -29,18 +29,15 @@ export default function PartsPage() {
   const [papers, setPapers] = useState<PaperRow[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Steps 1 to 3: grade, stream, subject
   const [grade, setGrade] = useState("");
   const [streamKey, setStreamKey] = useState("");
   const [offeringId, setOfferingId] = useState("");
 
-  // Steps 4 and 5: exam type, title, visibility
   const [category, setCategory] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [status, setStatus] = useState<"published" | "draft">("published");
 
-  // Step 6: upload
   const [filename, setFilename] = useState("");
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
   const [errors, setErrors] = useState<ImportError[]>([]);
@@ -49,6 +46,9 @@ export default function PartsPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  const [renameId, setRenameId] = useState<string | null>(null);
+  const [renameText, setRenameText] = useState("");
 
   const loadPapers = async (): Promise<void> => {
     try {
@@ -75,31 +75,18 @@ export default function PartsPage() {
   }, []);
 
   const grades = useMemo(() => gradeOptions(offerings), [offerings]);
-
-  const streams = useMemo(
-    () => (grade ? streamOptions(offerings, Number(grade)) : []),
-    [offerings, grade]
-  );
-
+  const streams = useMemo(() => (grade ? streamOptions(offerings, Number(grade)) : []), [offerings, grade]);
   const subjects = useMemo(
     () => (grade && streamKey ? subjectOptions(offerings, Number(grade), streamKey) : []),
     [offerings, grade, streamKey]
   );
-
   const chosenStream = streams.find((s) => s.key === streamKey);
   const chosenSubject = subjects.find((s) => s.offeringId === offeringId);
 
   const ready = !!grade && !!streamKey && !!offeringId && !!category && title.trim().length > 0;
 
-  const params = {
-    category: Number(category),
-    offeringId,
-    title,
-    description,
-    status,
-  };
+  const params = { category: Number(category), offeringId, title, description, status };
 
-  // Grade → subject grouping of the uploaded exams
   const groups = useMemo(
     () =>
       groupByGradeSubject(papers, (p) => ({
@@ -120,7 +107,6 @@ export default function PartsPage() {
     setFileKey((k) => k + 1);
   };
 
-  // Changing an earlier step clears the later ones.
   const chooseGrade = (value: string) => {
     setGrade(value);
     setStreamKey("");
@@ -168,7 +154,6 @@ export default function PartsPage() {
         setError(built.fatal);
         return;
       }
-      // Dry run: checks every row before anything is saved.
       const res = await importPaper(params, built.rows, true);
       setFilename(file.name);
       setRows(built.rows);
@@ -206,7 +191,6 @@ export default function PartsPage() {
     }
   };
 
-  // Runs one action, then refreshes the list.
   const act = async (fn: () => Promise<void>) => {
     setError(null);
     setNotice(null);
@@ -218,7 +202,38 @@ export default function PartsPage() {
     }
   };
 
-  // Show or hide many exams at once (used by the grade and subject buttons).
+  const startRename = (p: PaperRow) => {
+    setRenameId(p.id);
+    setRenameText(p.title);
+    setError(null);
+    setNotice(null);
+  };
+
+  const cancelRename = () => {
+    setRenameId(null);
+    setRenameText("");
+  };
+
+  const saveRename = async (p: PaperRow) => {
+    const next = renameText.trim();
+    if (next.length < 2) {
+      setError("Enter a title with at least 2 characters.");
+      return;
+    }
+    if (next === p.title.trim()) {
+      cancelRename();
+      return;
+    }
+    setBusy(true);
+    await act(async () => {
+      const { error: rpcError } = await supabase.rpc("paper_admin_rename", { _paper: p.id, _title: next });
+      if (rpcError) throw new Error(rpcError.message);
+      setNotice(`Renamed to "${next}".`);
+      cancelRename();
+    });
+    setBusy(false);
+  };
+
   const setMany = async (list: PaperRow[], next: "published" | "draft") => {
     const targets = list.filter((p) => p.status !== "archived" && p.status !== next);
     if (targets.length === 0) {
@@ -231,8 +246,8 @@ export default function PartsPage() {
       for (const p of targets) {
         await setPaperStatus(p.id, next as QStatus);
       }
+      setNotice(`${targets.length} exam${targets.length === 1 ? "" : "s"} ${next === "published" ? "shown" : "hidden"}.`);
     });
-    setNotice(`${targets.length} exam${targets.length === 1 ? "" : "s"} ${next === "published" ? "shown" : "hidden"}.`);
   };
 
   const preview = rows.slice(0, 3).map((r) => String(r.question ?? ""));
@@ -440,10 +455,10 @@ export default function PartsPage() {
                 Grade {g.grade} <span className="text-sm font-normal text-muted">({g.total} exams)</span>
               </p>
               <div className="flex gap-2">
-                <Button variant="secondary" onClick={() => setMany(g.subjects.flatMap((s) => s.items), "published")}>
+                <Button variant="secondary" disabled={busy} onClick={() => setMany(g.subjects.flatMap((s) => s.items), "published")}>
                   Show all in grade
                 </Button>
-                <Button variant="ghost" onClick={() => setMany(g.subjects.flatMap((s) => s.items), "draft")}>
+                <Button variant="ghost" disabled={busy} onClick={() => setMany(g.subjects.flatMap((s) => s.items), "draft")}>
                   Hide all in grade
                 </Button>
               </div>
@@ -458,62 +473,91 @@ export default function PartsPage() {
                     <span className="font-normal text-muted"> ({s.items.length})</span>
                   </p>
                   <div className="flex gap-2">
-                    <Button variant="secondary" onClick={() => setMany(s.items, "published")}>Show all</Button>
-                    <Button variant="ghost" onClick={() => setMany(s.items, "draft")}>Hide all</Button>
+                    <Button variant="secondary" disabled={busy} onClick={() => setMany(s.items, "published")}>Show all</Button>
+                    <Button variant="ghost" disabled={busy} onClick={() => setMany(s.items, "draft")}>Hide all</Button>
                   </div>
                 </div>
 
                 {s.items.map((p) => (
                   <Card key={p.id} className="space-y-2">
                     <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="font-display text-base font-bold">{p.title}</p>
-                        <p className="text-sm text-muted">
-                          {categoryName(p.category_number)} · {p.question_count} questions
-                        </p>
+                      <div className="min-w-0 flex-1">
+                        {renameId === p.id ? (
+                          <div className="space-y-2">
+                            <input
+                              className={inputClass}
+                              value={renameText}
+                              maxLength={150}
+                              autoFocus
+                              disabled={busy}
+                              onChange={(e) => setRenameText(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") void saveRename(p);
+                                if (e.key === "Escape") cancelRename();
+                              }}
+                            />
+                            <div className="flex flex-wrap gap-2">
+                              <Button disabled={busy || renameText.trim().length < 2} onClick={() => saveRename(p)}>
+                                Save title
+                              </Button>
+                              <Button variant="secondary" disabled={busy} onClick={cancelRename}>Cancel</Button>
+                            </div>
+                          </div>
+                        ) : (
+                          <>
+                            <p className="font-display text-base font-bold">{p.title}</p>
+                            <p className="text-sm text-muted">
+                              {categoryName(p.category_number)} · {p.question_count} questions
+                            </p>
+                          </>
+                        )}
                       </div>
                       <Badge tone={toneFor(p.status)}>{p.status}</Badge>
                     </div>
 
                     {p.description && <p className="text-sm">{p.description}</p>}
 
-                    <div className="flex flex-wrap gap-2">
-                      {p.status === "published" ? (
-                        <Button variant="secondary" onClick={() => act(() => setPaperStatus(p.id, "draft" as QStatus))}>
-                          Unpublish
-                        </Button>
-                      ) : p.status !== "archived" ? (
-                        <Button onClick={() => act(() => setPaperStatus(p.id, "published" as QStatus))}>Publish</Button>
-                      ) : (
-                        <Button variant="secondary" onClick={() => act(() => setPaperStatus(p.id, "draft" as QStatus))}>
-                          Restore as draft
-                        </Button>
-                      )}
+                    {renameId !== p.id && (
+                      <div className="flex flex-wrap gap-2">
+                        <Button variant="secondary" disabled={busy} onClick={() => startRename(p)}>Rename</Button>
 
-                      {p.status !== "archived" && (
+                        {p.status === "published" ? (
+                          <Button variant="secondary" onClick={() => act(() => setPaperStatus(p.id, "draft" as QStatus))}>
+                            Unpublish
+                          </Button>
+                        ) : p.status !== "archived" ? (
+                          <Button onClick={() => act(() => setPaperStatus(p.id, "published" as QStatus))}>Publish</Button>
+                        ) : (
+                          <Button variant="secondary" onClick={() => act(() => setPaperStatus(p.id, "draft" as QStatus))}>
+                            Restore as draft
+                          </Button>
+                        )}
+
+                        {p.status !== "archived" && (
+                          <Button
+                            variant="ghost"
+                            onClick={() => {
+                              if (window.confirm(`Archive "${p.title}"? Students will no longer see it.`)) {
+                                void act(() => setPaperStatus(p.id, "archived" as QStatus));
+                              }
+                            }}
+                          >
+                            Archive
+                          </Button>
+                        )}
+
                         <Button
                           variant="ghost"
                           onClick={() => {
-                            if (window.confirm(`Archive "${p.title}"? Students will no longer see it.`)) {
-                              void act(() => setPaperStatus(p.id, "archived" as QStatus));
+                            if (window.confirm(`Delete "${p.title}" and all its questions? This cannot be undone.`)) {
+                              void act(() => deletePaper(p.id));
                             }
                           }}
                         >
-                          Archive
+                          Delete
                         </Button>
-                      )}
-
-                      <Button
-                        variant="ghost"
-                        onClick={() => {
-                          if (window.confirm(`Delete "${p.title}" and all its questions? This cannot be undone.`)) {
-                            void act(() => deletePaper(p.id));
-                          }
-                        }}
-                      >
-                        Delete
-                      </Button>
-                    </div>
+                      </div>
+                    )}
                   </Card>
                 ))}
               </div>
