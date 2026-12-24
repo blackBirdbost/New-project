@@ -160,3 +160,8 @@ export async function setExamStatus(id: string, status: "draft" | "published" | 
   const { error } = await supabase.from("examinations").update({ status }).eq("id", id);
   if (error) throw new Error(error.message);
 }
+
+export async function deleteExam(id: string): Promise<void> {
+  const { error } = await (supabase as any).rpc("admin_delete_exam", { _exam: id });
+  if (error) throw new Error(error.message);
+}
