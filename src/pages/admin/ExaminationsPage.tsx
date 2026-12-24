@@ -23,6 +23,17 @@ const tone = { draft: "warning", published: "success", archived: "danger" } as c
 const msg = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 const when = (iso: string) => new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 
+// The label looks like "Biology · Grade 10" or "Physics · Grade 12 · Natural Science".
+// Read the grade and stream from it, so the grouping works with the existing ExamRow type.
+function parseLabel(label: string): { subject: string; grade: number; stream: string | null } {
+  const parts = label.split(" · ").map((p) => p.trim());
+  const subject = parts[0] ?? "Unknown subject";
+  const gradePart = parts.find((p) => /^Grade\s+\d+/i.test(p));
+  const grade = gradePart ? Number(gradePart.match(/\d+/)?.[0] ?? 0) : 0;
+  const streamPart = parts.find((p) => p !== subject && p !== gradePart && !/^Grade\s+\d+/i.test(p));
+  return { subject, grade, stream: streamPart ?? null };
+}
+
 export default function ExaminationsPage() {
   const { roles } = useAuth();
   const [exams, setExams] = useState<ExamRow[]>([]);
@@ -40,11 +51,10 @@ export default function ExaminationsPage() {
 
   const groups = useMemo(
     () =>
-      groupByGradeSubject(visible, (e) => ({
-        grade: Number(e.grade),
-        stream: e.stream ?? null,
-        subject: examSubjectLabel(e).split(" · ")[0],
-      })),
+      groupByGradeSubject(visible, (e) => {
+        const parsed = parseLabel(examSubjectLabel(e));
+        return { grade: parsed.grade, stream: parsed.stream, subject: parsed.subject };
+      }),
     [visible]
   );
 
