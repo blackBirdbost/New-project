@@ -3,6 +3,9 @@ import { supabase } from "@/integrations/supabase/client";
 export const RESOURCE_BUCKET = "learning-resources";
 export const MAX_PDF_BYTES = 25 * 1024 * 1024;
 
+// File paths that start with this prefix are stored in DBBYTE. The rest are in Supabase Storage.
+export const DBBYTE_PREFIX = "dbbyte:";
+
 export type MaterialCategory = "teacher_guide" | "text_book" | "note_book";
 export const CATEGORIES: MaterialCategory[] = ["teacher_guide", "text_book", "note_book"];
 
@@ -40,20 +43,92 @@ export interface StudentMaterial {
 const ADMIN_SELECT =
   "id, category, title, file_path, file_name, file_size_bytes, is_published, can_read, created_at";
 
+export function isDbbyteKey(path: string): boolean {
+  return path.startsWith(DBBYTE_PREFIX);
+}
+
+export function isExternalLink(path: string): boolean {
+  return /^https?:\/\//i.test(path);
+}
+
 function safeName(name: string): string {
   return name.replace(/[^a-zA-Z0-9._-]+/g, "_");
 }
 
-// Uploads a file with progress reporting (0 to 100).
-async function sendFile(path: string, file: File, onProgress?: (percent: number) => void): Promise<void> {
-  const { data: session } = await supabase.auth.getSession();
-  const token = session.session?.access_token;
+function segment(s: string): string {
+  return s.trim().replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+
+// Example: Learning-Resource/Grade-11/Natural-Science/Physics/TB/1735000000-chapter1.pdf
+function dbbyteKeyFor(input: {
+  grade: string;
+  stream: string;
+  subject: string;
+  category: MaterialCategory;
+  file: File;
+}): string {
+  const parts = ["Learning-Resource", `Grade-${segment(input.grade)}`];
+  if (input.stream) parts.push(segment(input.stream));
+  parts.push(segment(input.subject) || "General");
+  parts.push(categoryInfo[input.category].short);
+  parts.push(`${Date.now()}-${safeName(input.file.name)}`);
+  return parts.join("/");
+}
+
+async function accessToken(): Promise<string> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
   if (!token) throw new Error("Please sign in again.");
+  return token;
+}
+
+// Talks to the Vercel server function, which holds the DBBYTE key.
+async function callServer(body: Record<string, unknown>): Promise<Record<string, unknown>> {
+  const token = await accessToken();
+  const res = await fetch("/api/materials", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((data as { error?: string }).error ?? "The server could not complete the request.");
+  return data as Record<string, unknown>;
+}
+
+// Sends the file straight from the browser to DBBYTE, using the link the server created.
+function sendToDbbyte(
+  link: { url: string; method?: string },
+  file: File,
+  onProgress?: (percent: number) => void
+): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open((link.method ?? "PUT").toUpperCase(), link.url, true);
+    xhr.setRequestHeader("Content-Type", "application/pdf");
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100));
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        onProgress?.(100);
+        resolve();
+      } else {
+        reject(new Error("The file could not be uploaded to DBBYTE."));
+      }
+    };
+    xhr.onerror = () => reject(new Error("Network problem. Check the connection and try again."));
+    xhr.send(file);
+  });
+}
+
+// Uploads a file with progress reporting (0 to 100) to Supabase Storage.
+async function sendFile(path: string, file: File, onProgress?: (percent: number) => void): Promise<void> {
+  const token = await accessToken();
 
   await new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    const base = import.meta.env.VITE_SUPABASE_URL ?? "https://tscsomlpvopgbmflzrzm.supabase.co";
-    const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "sb_publishable_l4yrdHASiI_31lFR0TexdQ_6fG9zZd4";
+    const base = import.meta.env.VITE_SUPABASE_URL;
+    const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
     xhr.open("POST", `${base}/storage/v1/object/${RESOURCE_BUCKET}/${path}`, true);
     xhr.setRequestHeader("Authorization", `Bearer ${token}`);
@@ -96,22 +171,34 @@ export async function listOfferingMaterials(offeringId: string): Promise<AdminMa
 
 export async function uploadMaterial(input: {
   offeringId: string;
+  grade: string;
+  stream: string;
+  subject: string;
   category: MaterialCategory;
   title: string;
   file: File;
   onProgress?: (percent: number) => void;
 }): Promise<AdminMaterial> {
-  const path = `${input.offeringId}/${input.category}/${crypto.randomUUID()}-${safeName(input.file.name)}`;
+  const key = dbbyteKeyFor(input);
 
-  await sendFile(path, input.file, input.onProgress);
+  // 1. Server creates a one-time upload link in DBBYTE.
+  const link = (await callServer({ action: "upload-url", key, size: input.file.size })) as {
+    url?: string;
+    method?: string;
+  };
+  if (!link.url) throw new Error("The server did not return an upload link.");
 
+  // 2. Browser sends the file directly to DBBYTE.
+  await sendToDbbyte({ url: link.url, method: link.method }, input.file, input.onProgress);
+
+  // 3. Save the DBBYTE path in the database, so students can read or download it.
   const { data, error } = await supabase
     .from("study_materials")
     .insert({
       offering_id: input.offeringId,
       category: input.category,
       title: input.title.trim(),
-      file_path: path,
+      file_path: DBBYTE_PREFIX + key,
       file_name: input.file.name,
       file_size_bytes: input.file.size,
       can_read: true,
@@ -119,10 +206,7 @@ export async function uploadMaterial(input: {
     .select(ADMIN_SELECT)
     .single();
 
-  if (error) {
-    await supabase.storage.from(RESOURCE_BUCKET).remove([path]);
-    throw new Error(error.message);
-  }
+  if (error) throw new Error(error.message);
   return data as unknown as AdminMaterial;
 }
 
@@ -131,6 +215,10 @@ export async function replaceMaterialFile(
   file: File,
   onProgress?: (percent: number) => void
 ): Promise<AdminMaterial> {
+  if (isDbbyteKey(m.file_path) || isExternalLink(m.file_path)) {
+    throw new Error("Replacing a DBBYTE file is not supported yet. Delete it and upload again.");
+  }
+
   const newPath = `${m.file_path.split("/")[0]}/${m.category}/${crypto.randomUUID()}-${safeName(file.name)}`;
 
   await sendFile(newPath, file, onProgress);
@@ -162,13 +250,26 @@ export async function setMaterialReadable(id: string, canRead: boolean): Promise
   if (error) throw new Error(error.message);
 }
 
+// Removes the database row. DBBYTE files are not deleted by this yet.
 export async function deleteMaterial(m: AdminMaterial): Promise<void> {
   const { error } = await supabase.from("study_materials").delete().eq("id", m.id);
   if (error) throw new Error(error.message);
-  await supabase.storage.from(RESOURCE_BUCKET).remove([m.file_path]);
+  if (!isDbbyteKey(m.file_path) && !isExternalLink(m.file_path)) {
+    await supabase.storage.from(RESOURCE_BUCKET).remove([m.file_path]);
+  }
 }
 
+// Returns a link the browser can open.
+// DBBYTE files get a fresh temporary link from the server each time.
 export async function getMaterialUrl(path: string, asDownload = false): Promise<string> {
+  if (isExternalLink(path)) return path;
+
+  if (isDbbyteKey(path)) {
+    const data = await callServer({ action: "sign", key: path.slice(DBBYTE_PREFIX.length) });
+    if (typeof data.url !== "string") throw new Error("This file could not be opened.");
+    return data.url;
+  }
+
   const { data, error } = await supabase.storage
     .from(RESOURCE_BUCKET)
     .createSignedUrl(path, 600, asDownload ? { download: true } : undefined);
