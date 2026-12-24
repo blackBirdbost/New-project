@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, BookOpen, Dumbbell, ClipboardCheck, BarChart3, FileText, TrendingUp, Award, UserRound,
+  LayoutDashboard, BookOpen, Dumbbell, ClipboardCheck, ClipboardList, BarChart3, FileText, TrendingUp, Award, UserRound,
   Users, GraduationCap, ShieldCheck, Layers, Library, ListChecks, Upload, FolderOpen, Timer, Trophy, ScrollText, Settings,
   type LucideIcon,
 } from "lucide-react";
@@ -12,6 +12,7 @@ export const studentNav: NavItem[] = [
   { label: "Training center", to: "/student/training", icon: Dumbbell },
   { label: "Exam parts", to: "/student/exam-parts", icon: FileText },
   { label: "Examinations", to: "/student/examinations", icon: ClipboardCheck },
+  { label: "Mock Exam", to: "/student/mock-exams", icon: ClipboardList },
   { label: "My results", to: "/student/results", icon: BarChart3 },
   { label: "Learning resources", to: "/student/resources", icon: FileText },
   { label: "Academic progress", to: "/student/progress", icon: TrendingUp },
@@ -32,6 +33,7 @@ export const adminNav: NavItem[] = [
   { label: "PDF resources", to: "/admin/resources", icon: FolderOpen },
   { label: "Training", to: "/admin/training", icon: Dumbbell },
   { label: "Examinations", to: "/admin/examinations", icon: Timer },
+  { label: "Mock Exam", to: "/admin/mock-exams", icon: ClipboardList },
   { label: "Results", to: "/admin/results", icon: BarChart3 },
   { label: "Grading", to: "/admin/grading", icon: ClipboardCheck },
   { label: "Certificates", to: "/admin/certificates", icon: Trophy },
