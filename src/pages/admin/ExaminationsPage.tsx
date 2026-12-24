@@ -8,7 +8,7 @@ import Spinner from "@/components/ui/Spinner";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { groupByGradeSubject } from "@/modules/academics/groupByGradeSubject";
 import {
-  closeExpiredAttempts, examSubjectLabel, examTypeLabels, listExams, setExamStatus, type ExamRow,
+  closeExpiredAttempts, countAttempts, deleteExam, examSubjectLabel, examTypeLabels, listExams, setExamStatus, type ExamRow,
 } from "@/modules/examinations/examService";
 import type { QStatus } from "@/modules/questions/questionService";
 
@@ -23,8 +23,6 @@ const tone = { draft: "warning", published: "success", archived: "danger" } as c
 const msg = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 const when = (iso: string) => new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 
-// The label looks like "Biology · Grade 10" or "Physics · Grade 12 · Natural Science".
-// Read the grade and stream from it, so the grouping works with the existing ExamRow type.
 function parseLabel(label: string): { subject: string; grade: number; stream: string | null } {
   const parts = label.split(" · ").map((p) => p.trim());
   const subject = parts[0] ?? "Unknown subject";
@@ -36,6 +34,7 @@ function parseLabel(label: string): { subject: string; grade: number; stream: st
 
 export default function ExaminationsPage() {
   const { roles } = useAuth();
+  const isSuper = roles.includes("super_admin");
   const [exams, setExams] = useState<ExamRow[]>([]);
   const [tab, setTab] = useState<Tab>("published");
   const [loading, setLoading] = useState(true);
@@ -50,15 +49,10 @@ export default function ExaminationsPage() {
   const visible = exams.filter((e) => tab === "all" || e.status === tab);
 
   const groups = useMemo(
-    () =>
-      groupByGradeSubject(visible, (e) => {
-        const parsed = parseLabel(examSubjectLabel(e));
-        return { grade: parsed.grade, stream: parsed.stream, subject: parsed.subject };
-      }),
+    () => groupByGradeSubject(visible, (e) => parseLabel(examSubjectLabel(e))),
     [visible]
   );
 
-  // Show or hide many exams at once (used by the grade and subject buttons).
   const setMany = async (list: ExamRow[], next: QStatus) => {
     const targets = list.filter((e) => e.status !== next && e.status !== "archived");
     if (targets.length === 0) {
@@ -75,10 +69,25 @@ export default function ExaminationsPage() {
       for (const e of targets) {
         await setExamStatus(e.id, next);
       }
-      setExams((prev) =>
-        prev.map((x) => (targets.some((t) => t.id === x.id) ? { ...x, status: next } : x))
-      );
+      setExams((prev) => prev.map((x) => (targets.some((t) => t.id === x.id) ? { ...x, status: next } : x)));
       setNotice(`${targets.length} exam${targets.length === 1 ? "" : "s"} ${next === "published" ? "shown" : "hidden"}.`);
+    } catch (e) {
+      setError(msg(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async (exam: ExamRow) => {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const n = await countAttempts(exam.id);
+      if (!window.confirm(`Delete "${exam.title}" forever? ${n} student attempt(s) and their results will be removed. This cannot be undone.`)) return;
+      await deleteExam(exam.id);
+      setExams((prev) => prev.filter((x) => x.id !== exam.id));
+      setNotice(`"${exam.title}" was deleted.`);
     } catch (e) {
       setError(msg(e));
     } finally {
@@ -157,18 +166,25 @@ export default function ExaminationsPage() {
                 </div>
 
                 {s.items.map((e) => (
-                  <Link key={e.id} to={`/admin/examinations/${e.id}`} className="block">
-                    <Card className="space-y-2 hover:border-ink">
-                      <div className="flex items-start justify-between gap-3">
-                        <p className="font-display text-base font-bold">{e.title}</p>
-                        <Badge tone={tone[e.status]}>{e.status}</Badge>
-                      </div>
-                      <p className="text-sm">
-                        {examTypeLabels[e.exam_type]} · {e.duration_minutes} min · {e.total_marks} marks
-                      </p>
-                      <p className="text-sm text-muted">{when(e.starts_at)} to {when(e.ends_at)}</p>
-                    </Card>
-                  </Link>
+                  <div key={e.id} className="space-y-1">
+                    <Link to={`/admin/examinations/${e.id}`} className="block">
+                      <Card className="space-y-2 hover:border-ink">
+                        <div className="flex items-start justify-between gap-3">
+                          <p className="font-display text-base font-bold">{e.title}</p>
+                          <Badge tone={tone[e.status]}>{e.status}</Badge>
+                        </div>
+                        <p className="text-sm">
+                          {examTypeLabels[e.exam_type]} · {e.duration_minutes} min · {e.total_marks} marks
+                        </p>
+                        <p className="text-sm text-muted">{when(e.starts_at)} to {when(e.ends_at)}</p>
+                      </Card>
+                    </Link>
+                    {isSuper && (
+                      <Button variant="ghost" className="text-bad" disabled={busy} onClick={() => remove(e)}>
+                        Delete permanently
+                      </Button>
+                    )}
+                  </div>
                 ))}
               </div>
             ))}
@@ -176,7 +192,7 @@ export default function ExaminationsPage() {
         ))
       )}
 
-      {roles.includes("super_admin") && (
+      {isSuper && (
         <Card className="space-y-2">
           <h2 className="text-lg font-bold">Housekeeping</h2>
           <p className="text-sm text-muted">
