@@ -1,3 +1,4 @@
+import { StudentReports } from "@/features/reports/SubjectReports";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Badge from "@/components/ui/Badge";
@@ -36,6 +37,7 @@ export default function StudentCertificatesPage() {
   return (
     <div className="space-y-5">
       <h1 className="text-2xl font-bold">Certificates</h1>
+      <StudentReports />
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-bad">{error}</p>}
 
       {data.exam_claims.length > 0 && (
