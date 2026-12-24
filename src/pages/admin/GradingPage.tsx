@@ -8,17 +8,19 @@ import EmptyState from "@/components/ui/EmptyState";
 import { inputClass } from "@/components/ui/Field";
 import Spinner from "@/components/ui/Spinner";
 import {
-  getGradingAttempt, gradeWritten, listPendingGrading, type GradingAttempt, type PendingItem,
+  getGradingAttempt, gradeWritten, listPendingGrading, listResults, type GradingAttempt, type PendingItem,
 } from "@/modules/results/resultsService";
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 const when = (iso: string) => new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 
+type QueueItem = PendingItem & { grade: number | null };
+
 export default function GradingPage() {
   const [params, setParams] = useSearchParams();
   const attemptId = params.get("attempt");
 
-  const [queue, setQueue] = useState<PendingItem[]>([]);
+  const [queue, setQueue] = useState<QueueItem[]>([]);
   const [attempt, setAttempt] = useState<GradingAttempt | null>(null);
   const [drafts, setDrafts] = useState<Record<string, { marks: string; feedback: string }>>({});
   const [loading, setLoading] = useState(true);
@@ -28,7 +30,12 @@ export default function GradingPage() {
 
   const loadQueue = useCallback(async () => {
     try {
-      setQueue(await listPendingGrading());
+      const [pending, results] = await Promise.all([
+        listPendingGrading(),
+        listResults(null).catch(() => []),
+      ]);
+      const gradeOf = new Map(results.map((r) => [r.attempt_id, Number(r.grade)]));
+      setQueue(pending.map((p) => ({ ...p, grade: gradeOf.get(p.attempt_id) ?? null })));
     } catch (e) {
       setError(msg(e));
     } finally {
@@ -141,6 +148,9 @@ export default function GradingPage() {
     );
   }
 
+  // Grade 9 first, then 10, 11, 12. Unknown grades go last.
+  const grades = [...new Set(queue.map((p) => p.grade))].sort((a, b) => (a ?? 99) - (b ?? 99));
+
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">Grading queue</h1>
@@ -148,21 +158,29 @@ export default function GradingPage() {
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-bad">{error}</p>}
       {loading && <Spinner label="Loading queue" />}
       {!loading && queue.length === 0 && <EmptyState title="Nothing to grade" description="New written answers will appear here after students submit." />}
-      <div className="grid gap-3 lg:grid-cols-2">
-        {queue.map((p) => (
-          <Link key={p.attempt_id} to={`/admin/grading?attempt=${p.attempt_id}`} className="block">
-            <Card className="space-y-1 hover:border-ink">
-              <div className="flex items-start justify-between gap-3">
-                <p className="font-display text-lg font-bold">{p.student_name}</p>
-                <Badge tone="warning">{p.pending} to grade</Badge>
-              </div>
-              <p className="text-sm text-muted">{p.student_code ?? "No student ID"}</p>
-              <p className="text-sm">{p.exam_title} · {p.subject}</p>
-              <p className="text-sm text-muted">Submitted {when(p.submitted_at)}</p>
-            </Card>
-          </Link>
-        ))}
-      </div>
+      {grades.map((grade) => (
+        <section key={grade ?? "none"} className="space-y-2">
+          <h2 className="text-lg font-bold">{grade ? `Grade ${grade}` : "Grade not found"}</h2>
+          <div className="grid gap-3 lg:grid-cols-2">
+            {queue
+              .filter((p) => p.grade === grade)
+              .sort((a, b) => a.subject.localeCompare(b.subject) || a.student_name.localeCompare(b.student_name))
+              .map((p) => (
+                <Link key={p.attempt_id} to={`/admin/grading?attempt=${p.attempt_id}`} className="block">
+                  <Card className="space-y-1 hover:border-ink">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="font-display text-lg font-bold">{p.student_name}</p>
+                      <Badge tone="warning">{p.pending} to grade</Badge>
+                    </div>
+                    <p className="text-sm text-muted">{p.student_code ?? "No student ID"}</p>
+                    <p className="text-sm">{p.exam_title} · {p.subject}</p>
+                    <p className="text-sm text-muted">Submitted {when(p.submitted_at)}</p>
+                  </Card>
+                </Link>
+              ))}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }
