@@ -117,7 +117,11 @@ function sendToDbbyte(
         reject(new Error("The file could not be uploaded to DBBYTE."));
       }
     };
-    xhr.onerror = () => reject(new Error("Network problem. Check the connection and try again."));
+    xhr.onerror = () => {
+      let host = "DBBYTE";
+      try { host = new URL(link.url).host; } catch { /* keep default */ }
+      reject(new Error(`Could not send the file to ${host}. The browser may be blocking the upload.`));
+    };
     xhr.send(file);
   });
 }
