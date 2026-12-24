@@ -34,11 +34,11 @@ class handler(BaseHTTPRequestHandler):
         if not token or not signed_in(token):
             return self._send(401, {"error": "Please sign in again."})
 
-        length = int(self.headers.get("Content-Length", 0))
-        body = json.loads(self.rfile.read(length) or b"{}")
-        db = DBByte(api_key=os.environ["DBBYTE_API_KEY"])
-
         try:
+            length = int(self.headers.get("Content-Length", 0))
+            body = json.loads(self.rfile.read(length) or b"{}")
+            db = DBByte(api_key=os.environ["DBBYTE_API_KEY"])
+
             if body.get("action") == "upload-url":
                 result = db.objects.upload_url(
                     BUCKET, body["key"], content_type="application/pdf", size=int(body["size"])
@@ -49,4 +49,6 @@ class handler(BaseHTTPRequestHandler):
                 return self._send(400, {"error": "Unknown action."})
             return self._send(200, result)
         except DBByteError as e:
-            return self._send(e.status or 500, {"error": e.message})
+            return self._send(e.status or 500, {"error": e.message, "hint": getattr(e, "hint", None)})
+        except Exception as e:
+            return self._send(500, {"error": f"Server error: {type(e).__name__}: {e}"})
