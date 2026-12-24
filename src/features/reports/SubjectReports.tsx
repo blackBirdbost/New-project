@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { call, getOfferings } from "../admin-mock-exam/api";
 import type { Offering } from "../admin-mock-exam/types";
@@ -76,12 +77,37 @@ export function AdminReports() {
 }
 
 export function StudentReports() {
+  const navigate = useNavigate();
   const [rows, setRows] = useState<any[]>([]);
+  const [message, setMessage] = useState("");
 
   useEffect(() => {
     (supabase as any).from("subject_reports").select("*").order("subject_name")
-      .then(({ data }: any) => setRows(data ?? []));
+      .then(({ data, error }: any) => error ? setMessage(error.message) : setRows(data ?? []));
   }, []);
 
-  return <Table rows={rows} />;
+  async function claim(offering: string) {
+    try {
+      const id = await call("claim_subject_certificate", { _offering: offering });
+      navigate(`/student/certificates/${id}`);
+    } catch (e: any) {
+      setMessage(e.message);
+    }
+  }
+
+  return (
+    <div className="space-y-3">
+      {message && <p role="alert">{message}</p>}
+      {rows.map((r) => (
+        <div key={r.offering_id} className="space-y-2">
+          <Table rows={[r]} />
+          {r.status === "Passed" && (
+            <button className="w-full rounded-md bg-blue-600 p-3 text-white" onClick={() => claim(r.offering_id)}>
+              Sufficient for Certificate
+            </button>
+          )}
+        </div>
+      ))}
+    </div>
+  );
 }
