@@ -1,3 +1,4 @@
+import ProfileRing from "@/components/ProfileRing";
 import { useEffect, useState } from "react";
 import { Award, ClipboardCheck, ClipboardList, TrendingUp, type LucideIcon } from "lucide-react";
 import Badge from "@/components/ui/Badge";
