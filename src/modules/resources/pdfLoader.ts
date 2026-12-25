@@ -1,4 +1,4 @@
-import { getMaterialUrl } from "./materialService";
+import { fetchMaterialBlob } from "./secureFetch";
 import {
   deleteCachedPdf, getCachedPdf, hasCachedPdf, listCachedKeys, putCachedPdf, requestPersistence,
 } from "./offlineStore";
@@ -13,42 +13,7 @@ export type Progress = (percent: number | null, loaded: number) => void;
 
 const inFlight = new Map<string, Promise<Blob>>();
 
-// Used only for "Save offline" and the first-page preview.
-async function fetchPdf(m: PdfRef, onProgress?: Progress): Promise<Blob> {
-  const url = await getMaterialUrl(m.file_path);
-
-  let res: Response;
-  try {
-    res = await fetch(url);
-  } catch {
-    throw new Error("Could not load the file into the app. Use Read or Download instead.");
-  }
-  if (!res.ok) throw new Error(`The file could not be loaded (server error ${res.status}).`);
-
-  const total = Number(res.headers.get("content-length")) || m.file_size_bytes || 0;
-  if (!res.body) {
-    const buffer = await res.arrayBuffer();
-    onProgress?.(100, buffer.byteLength);
-    return new Blob([buffer], { type: "application/pdf" });
-  }
-
-  const reader = res.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let loaded = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (value) {
-      chunks.push(value);
-      loaded += value.byteLength;
-      if (total > 0) onProgress?.(Math.min(99, Math.round((loaded / total) * 100)), loaded);
-      else onProgress?.(null, loaded);
-    }
-  }
-  onProgress?.(100, loaded);
-  return new Blob(chunks as unknown as BlobPart[], { type: "application/pdf" });
-}
-
+// Returns the file from the phone if saved. Otherwise loads it through /api/pdf and saves it.
 export async function loadPdf(m: PdfRef, onProgress?: Progress): Promise<Blob> {
   const cached = await getCachedPdf(m.file_path).catch(() => null);
   if (cached) {
@@ -59,16 +24,20 @@ export async function loadPdf(m: PdfRef, onProgress?: Progress): Promise<Blob> {
   const running = inFlight.get(m.file_path);
   if (running) return running;
 
-  const job = fetchPdf(m, onProgress)
+  const job = fetchMaterialBlob(m.file_path, m.file_size_bytes, onProgress)
     .then(async (blob) => {
-      await requestPersistence();
-      await putCachedPdf({
-        key: m.file_path,
-        name: m.file_name,
-        size: blob.size,
-        savedAt: Date.now(),
-        blob,
-      });
+      try {
+        await requestPersistence();
+        await putCachedPdf({
+          key: m.file_path,
+          name: m.file_name,
+          size: blob.size,
+          savedAt: Date.now(),
+          blob,
+        });
+      } catch {
+        // Saving offline failed, but the file still opens now.
+      }
       return blob;
     })
     .finally(() => inFlight.delete(m.file_path));
@@ -104,32 +73,35 @@ export async function removeOfflineCopy(m: PdfRef): Promise<void> {
   await deleteCachedPdf(m.file_path);
 }
 
-// Read: the browser opens the secure link itself. The app does not download the file.
-export async function openPdf(m: PdfRef): Promise<void> {
+// Read: opens the file in a new tab from the app's own blob.
+export async function openPdf(m: PdfRef, onProgress?: Progress): Promise<void> {
   const tab = window.open("", "_blank");
   try {
-    const url = await getMaterialUrl(m.file_path);
+    const blob = await loadPdf(m, onProgress);
+    const url = URL.createObjectURL(blob);
     if (tab) tab.location.href = url;
     else window.location.href = url;
+    setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
   } catch (e) {
     tab?.close();
     throw e;
   }
 }
 
-// Download: the same secure link, asking the browser to save the file.
-export async function downloadPdf(m: PdfRef): Promise<void> {
-  const url = await getMaterialUrl(m.file_path, true);
+// Download: saves the file to the phone's Downloads.
+export async function downloadPdf(m: PdfRef, onProgress?: Progress): Promise<void> {
+  const blob = await loadPdf(m, onProgress);
+  const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
   a.download = m.file_name;
-  a.rel = "noopener";
   document.body.appendChild(a);
   a.click();
   a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-// Read offline: opens the copy saved on this phone.
+// Read offline: opens the copy saved on this phone, with no network.
 export async function openOfflinePdf(m: PdfRef): Promise<void> {
   const tab = window.open("", "_blank");
   try {
