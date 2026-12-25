@@ -4,6 +4,7 @@ import Card from "@/components/ui/Card";
 import EmptyState from "@/components/ui/EmptyState";
 import { inputClass } from "@/components/ui/Field";
 import Spinner from "@/components/ui/Spinner";
+import ExternalLinkForm from "@/components/admin/ExternalLinkForm";
 import { listOfferings, type Offering } from "@/modules/academics/academicsService";
 import { COMMON, gradeOptions, streamOptions, subjectOptions } from "@/modules/academics/subjectPicker";
 import {
@@ -23,7 +24,13 @@ function checkPdf(f: File): string | null {
 function ProgressBar({ percent }: { percent: number }) {
   return (
     <div className="space-y-1">
-      <div className="h-2 w-full overflow-hidden rounded-full bg-line" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+      <div
+        className="h-2 w-full overflow-hidden rounded-full bg-line"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+      >
         <div className="h-full rounded-full bg-ink transition-all" style={{ width: `${percent}%` }} />
       </div>
       <p className="text-xs text-muted">{percent < 100 ? `Uploading… ${percent}%` : "Saving…"}</p>
@@ -154,11 +161,8 @@ export default function ResourcesPage() {
     const label = categoryInfo[category].label;
     const savedTitle = title.trim();
     try {
-     const saved = await uploadMaterial({
+      const saved = await uploadMaterial({
         offeringId,
-        grade,
-        stream: needsStream ? streamKey : "",
-        subject: chosenSubject?.label ?? "",
         category,
         title: savedTitle,
         file,
@@ -240,6 +244,10 @@ export default function ResourcesPage() {
   };
 
   const preview = async (m: AdminMaterial) => {
+    if (m.external_url) {
+      window.open(m.external_url, "_blank", "noopener");
+      return;
+    }
     const w = window.open("", "_blank");
     try {
       const url = await getMaterialUrl(m.file_path);
@@ -257,8 +265,8 @@ export default function ResourcesPage() {
       <div>
         <h1 className="text-2xl font-bold">Learning resources</h1>
         <p className="text-muted">
-          Upload teacher guides, text books and note books. Students can always download them. Use Read on or Read off to
-          decide who can read a file in the app.
+          Upload teacher guides, text books and note books, or add a link to a PDF hosted elsewhere. Students can always
+          download them. Use Read on or Read off to decide who can read a file in the app.
         </p>
       </div>
 
@@ -287,7 +295,12 @@ export default function ResourcesPage() {
               <h2 className="text-lg font-bold">2. Stream</h2>
               <label className="block text-sm font-semibold">
                 Stream
-                <select className={inputClass} value={streamKey} disabled={!grade || busy} onChange={(e) => chooseStream(e.target.value)}>
+                <select
+                  className={inputClass}
+                  value={streamKey}
+                  disabled={!grade || busy}
+                  onChange={(e) => chooseStream(e.target.value)}
+                >
                   <option value="">Select a stream</option>
                   {streams.filter((s) => s.key !== COMMON).map((s) => (
                     <option key={s.key} value={s.key}>{s.label}</option>
@@ -333,7 +346,7 @@ export default function ResourcesPage() {
                     disabled={busy}
                     aria-pressed={category === c}
                     onClick={() => chooseCategory(c)}
-                    className={`rounded-lg border px-2 py-3 text-center min-h-[64px] ${
+                    className={`min-h-[64px] rounded-lg border px-2 py-3 text-center ${
                       category === c ? "border-ink bg-ink text-white" : "border-line bg-white"
                     }`}
                   >
@@ -348,9 +361,17 @@ export default function ResourcesPage() {
           )}
 
           {chosenSubject && category && (
+            <ExternalLinkForm
+              offeringId={offeringId}
+              category={category}
+              onSaved={async () => setMaterials(await listOfferingMaterials(offeringId))}
+            />
+          )}
+
+          {chosenSubject && category && (
             <Card className="space-y-4">
               <h2 className="text-lg font-bold">
-                {needsStream ? "5" : "4"}. Upload {categoryInfo[category].label}
+                {needsStream ? "5" : "4"}. Upload {categoryInfo[category].label} file
               </h2>
 
               <label className="block text-sm font-semibold">
@@ -412,7 +433,8 @@ export default function ResourcesPage() {
                           <div className="min-w-0">
                             <p className="font-semibold">{m.title}</p>
                             <p className="truncate text-sm text-muted">
-                              {m.file_name} · {formatSize(m.file_size_bytes)}
+                              {m.external_url ? "Linked PDF (hosted outside the app)" : m.file_name}
+                              {m.file_size_bytes ? ` · ${formatSize(m.file_size_bytes)}` : ""}
                             </p>
                           </div>
                           <div className="flex shrink-0 flex-col items-end gap-1 text-xs font-semibold">
