@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
 import AuthShell from "./AuthShell";
+import Brand from "@/components/Brand";
 import Button from "@/components/ui/Button";
 import Field, { inputClass } from "@/components/ui/Field";
 import { supabase } from "@/integrations/supabase/client";
@@ -29,6 +30,9 @@ export default function Login() {
 
   return (
     <AuthShell title="Log in" intro="Sign in with your email and password.">
+      <div className="mb-6 flex justify-center">
+        <Brand size="lg" to="/" />
+      </div>
       <form className="space-y-4" onSubmit={submit} noValidate>
         <Field label="Email">
           <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
