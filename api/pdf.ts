@@ -5,7 +5,7 @@ const BUCKET = "learning-resources";
 
 export default async function handler(req: any, res: any) {
   if (req.method !== "GET") {
-    res.status(405).json({ error: "Method not allowed" });
+    res.status(405).json({ error: "Method not allowed." });
     return;
   }
 
@@ -15,26 +15,30 @@ export default async function handler(req: any, res: any) {
     return;
   }
 
-  const path = String(req.query?.path ?? "");
+  // Read the path from the raw URL, so it works whether or not req.query is filled in.
+  const url = new URL(req.url ?? "/", "https://app.local");
+  const path = url.searchParams.get("path") ?? "";
+
   const looksSafe =
     path.length > 0 &&
     path.length <= 300 &&
     !path.startsWith("/") &&
     !path.includes("..") &&
     /^[A-Za-z0-9._\-/]+$/.test(path);
+
   if (!looksSafe) {
-    res.status(400).json({ error: "Invalid file path." });
+    res.status(400).json({ error: `Invalid file path (received: "${path.slice(0, 80)}").` });
     return;
   }
 
-  // Supabase checks this student's permission, so only allowed files are returned.
   const upstream = await fetch(`${SUPABASE_URL}/storage/v1/object/${BUCKET}/${path}`, {
     headers: { Authorization: auth, apikey: PUBLISHABLE_KEY },
   });
 
   if (!upstream.ok) {
+    const detail = await upstream.text().catch(() => "");
     res.status(upstream.status === 404 ? 404 : 403).json({
-      error: "This file is not available to your account.",
+      error: `Supabase refused this file (status ${upstream.status}). ${detail.slice(0, 160)}`,
     });
     return;
   }
