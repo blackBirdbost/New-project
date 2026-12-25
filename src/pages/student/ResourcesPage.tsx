@@ -150,13 +150,18 @@ export default function StudentResourcesPage() {
     };
   }, []);
 
+  // Saved state always comes from the phone's storage.
+  const refreshSaved = async (list: StudentMaterial[]) => {
+    const map: Record<string, boolean> = {};
+    for (const m of list) map[m.file_path] = await isSavedOffline(m);
+    return map;
+  };
+
   useEffect(() => {
     let active = true;
-    (async () => {
-      const map: Record<string, boolean> = {};
-      for (const m of materials) map[m.file_path] = await isSavedOffline(m);
+    refreshSaved(materials).then((map) => {
       if (active) setSaved(map);
-    })();
+    });
     return () => {
       active = false;
     };
@@ -183,21 +188,25 @@ export default function StudentResourcesPage() {
     }
   }, [open]);
 
+  // Background save for the open category. The label changes only when storage confirms it.
   useEffect(() => {
     if (!open || !openBlock || !autoSave || !navigator.onLine) return;
-    const pending = openBlock.items.filter((m) => m.category === open.category && !saved[m.file_path]);
-    if (pending.length === 0) return;
+    const pending = openBlock.items.filter((m) => m.category === open.category);
 
     let cancelled = false;
     (async () => {
       for (const m of pending) {
         if (cancelled) return;
+        if (await isSavedOffline(m)) {
+          setSaved((s) => ({ ...s, [m.file_path]: true }));
+          continue;
+        }
         setPrefetchingId(m.id);
-        await prefetchPdf(m);
+        const ok = await prefetchPdf(m);
         if (cancelled) return;
-        setSaved((s) => ({ ...s, [m.file_path]: true }));
+        setSaved((s) => ({ ...s, [m.file_path]: ok }));
       }
-      setPrefetchingId(null);
+      if (!cancelled) setPrefetchingId(null);
     })();
 
     return () => {
@@ -229,12 +238,14 @@ export default function StudentResourcesPage() {
     setBusy({ id: m.id, action, percent: 0, loaded: 0 });
     try {
       await task((percent, loaded) => setBusy({ id: m.id, action, percent, loaded }));
-      if (action !== "readOffline") setSaved((s) => ({ ...s, [m.file_path]: true }));
       if (action === "download") setNotice(`${m.file_name} was saved to your Downloads.`);
       if (action === "save") setNotice(`${m.title} is saved on this phone. You can read it without internet.`);
     } catch (e) {
       setError(msg(e));
     } finally {
+      // Always re-check storage, so the labels match what is really on the phone.
+      const ok = await isSavedOffline(m);
+      setSaved((s) => ({ ...s, [m.file_path]: ok }));
       setBusy(null);
     }
   };
