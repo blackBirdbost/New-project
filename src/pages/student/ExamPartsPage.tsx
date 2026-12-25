@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import Card from "@/components/ui/Card";
 import EmptyState from "@/components/ui/EmptyState";
@@ -34,10 +34,15 @@ export default function ExamPartsPage() {
   const [categories, setCategories] = useState<StudentCategory[]>([]);
   const [papers, setPapers] = useState<StudentPaper[]>([]);
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [run, setRun] = useState<StartResult | null>(null);
   const [review, setReview] = useState<Review | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  // Each paper has its own preparing state. The ref blocks duplicate clicks
+  // on the same paper right away, before React re-renders.
+  const [preparingIds, setPreparingIds] = useState<Set<string>>(new Set());
+  const preparingRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     const load = async () => {
@@ -66,13 +71,11 @@ export default function ExamPartsPage() {
     [subjects]
   );
 
-  // Only papers for the student's own subjects.
   const myPapers = useMemo(
     () => papers.filter((p) => subjectName.has(p.offering_id)),
     [papers, subjectName]
   );
 
-  // One menu entry per subject that has at least one exam.
   const subjectEntries = useMemo<SubjectEntry[]>(() => {
     const map = new Map<string, SubjectEntry>();
     myPapers.forEach((p) => {
@@ -98,21 +101,29 @@ export default function ExamPartsPage() {
     ? myPapers.filter((p) => p.offering_id === subjectId)
     : [];
 
-  const start = async (paperId: string) => {
-    setBusy(true);
+  // Starts one paper only. Other papers stay clickable while this one loads.
+  const start = async (paper: StudentPaper) => {
+    if (preparingRef.current.has(paper.id)) return;
+
+    preparingRef.current.add(paper.id);
+    setPreparingIds(new Set(preparingRef.current));
     setError(null);
+
     try {
-      setRun(await startPaper(paperId));
+      const started = await startPaper(paper.id);
+      // Open the exam only if no other exam is already open.
+      setRun((current) => current ?? started);
     } catch (e: unknown) {
-      setError(msg(e));
+      setError(`${paper.title}: ${msg(e)}`);
     } finally {
-      setBusy(false);
+      preparingRef.current.delete(paper.id);
+      setPreparingIds(new Set(preparingRef.current));
     }
   };
 
   const submit = async (answers: Record<string, AnswerValue>) => {
     if (!run) return;
-    setBusy(true);
+    setSubmitting(true);
     setError(null);
     try {
       setReview(await submitPaper(run.session_id, answers));
@@ -120,7 +131,7 @@ export default function ExamPartsPage() {
     } catch (e: unknown) {
       setError(msg(e));
     } finally {
-      setBusy(false);
+      setSubmitting(false);
     }
   };
 
@@ -128,7 +139,7 @@ export default function ExamPartsPage() {
     return (
       <TrainingRunner
         data={run}
-        busy={busy}
+        busy={submitting}
         onSubmit={submit}
         onCancel={() => setRun(null)}
       />
@@ -172,7 +183,7 @@ export default function ExamPartsPage() {
           subjectName={chosen.name}
           papers={chosenPapers}
           categories={categories}
-          busy={busy}
+          preparingIds={preparingIds}
           onStart={start}
         />
       </div>
