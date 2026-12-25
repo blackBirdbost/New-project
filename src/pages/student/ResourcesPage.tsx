@@ -37,7 +37,7 @@ function writeListCache(value: ListCache) {
   try {
     localStorage.setItem(LIST_CACHE_KEY, JSON.stringify(value));
   } catch {
-    // Storage full or blocked. The list still works online.
+    // Storage full or blocked.
   }
 }
 
@@ -60,7 +60,7 @@ const busyLabel: Record<Action, string> = {
   read: "Opening…",
   readOffline: "Opening from this phone…",
   download: "Downloading…",
-  save: "Saving…",
+  save: "Saving for offline…",
 };
 
 function ProgressRing({ percent }: { percent: number | null }) {
@@ -100,7 +100,7 @@ function ProgressRing({ percent }: { percent: number | null }) {
   );
 }
 
-// Shows page 1 of the PDF as a picture, so the student sees the book before opening it.
+// First-page picture. If it fails, the reason is shown in small text.
 function FirstPagePreview({ file }: { file: PdfRef }) {
   const [src, setSrc] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -110,29 +110,23 @@ function FirstPagePreview({ file }: { file: PdfRef }) {
     setSrc(null);
     setFailed(null);
     firstPageImage(file)
-      .then((url) => {
-        if (active) setSrc(url);
-      })
-      .catch((e) => {
-        if (active) setFailed(msg(e));
-      });
-    return () => {
-      active = false;
-    };
+      .then((url) => { if (active) setSrc(url); })
+      .catch((e) => { if (active) setFailed(msg(e)); });
+    return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [file.file_path]);
 
   if (failed) {
     return (
-      <div className="flex h-40 items-center justify-center rounded-lg border border-dashed border-line bg-page p-3 text-center text-xs text-muted">
-        Preview not available. {failed}
+      <div className="flex h-24 items-center justify-center rounded-lg border border-dashed border-line bg-white px-3 text-center text-xs text-muted">
+        Preview unavailable: {failed}
       </div>
     );
   }
 
   if (!src) {
     return (
-      <div className="flex h-40 items-center justify-center rounded-lg border border-line bg-page text-xs text-muted">
+      <div className="flex h-24 items-center justify-center rounded-lg border border-line bg-white text-xs text-muted">
         Loading first page…
       </div>
     );
@@ -193,25 +187,17 @@ export default function StudentResourcesPage() {
     };
 
     void load();
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, []);
-
-  const refreshSaved = async (list: StudentMaterial[]) => {
-    const map: Record<string, boolean> = {};
-    for (const m of list) map[m.file_path] = await isSavedOffline(m);
-    return map;
-  };
 
   useEffect(() => {
     let active = true;
-    refreshSaved(materials).then((map) => {
+    (async () => {
+      const map: Record<string, boolean> = {};
+      for (const m of materials) map[m.file_path] = await isSavedOffline(m);
       if (active) setSaved(map);
-    });
-    return () => {
-      active = false;
-    };
+    })();
+    return () => { active = false; };
   }, [materials]);
 
   const blocks = useMemo<SubjectBlock[]>(() => {
@@ -234,7 +220,7 @@ export default function StudentResourcesPage() {
     }
   }, [open]);
 
-  // Background save for the open category. Labels change only when storage confirms it.
+  // Background save for the open category: only when auto-save is on and the phone is online.
   useEffect(() => {
     if (!open || !openBlock || !autoSave || !navigator.onLine) return;
     const pending = openBlock.items.filter((m) => m.category === open.category);
@@ -274,11 +260,7 @@ export default function StudentResourcesPage() {
     setNotice(null);
   };
 
-  const run = async (
-    m: StudentMaterial,
-    action: Action,
-    task: (onProgress: Progress) => Promise<void>
-  ) => {
+  const run = async (m: StudentMaterial, action: Action, task: (onProgress: Progress) => Promise<void>) => {
     setError(null);
     setNotice(null);
     setBusy({ id: m.id, action, percent: 0, loaded: 0 });
