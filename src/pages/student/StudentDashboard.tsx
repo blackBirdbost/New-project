@@ -28,11 +28,11 @@ function ProfileCard({ profile, placement }: { profile: MyProfile | null; placem
   return (
     <div className="flex flex-col items-center rounded-2xl border border-line bg-white p-6 text-center">
       {photo ? (
-        <img src={photo} alt="" className="h-24 w-24 rounded-full object-cover ring-4 ring-page" />
+        <ProfileRing src={photo} alt="Profile photo" />
       ) : (
         <div
           aria-hidden
-          className="grid h-24 w-24 place-items-center rounded-full bg-ink-tint text-2xl font-bold text-ink ring-4 ring-page"
+          className="grid h-32 w-32 place-items-center rounded-full bg-ink-tint text-3xl font-bold text-ink ring-4 ring-page"
         >
           {initials}
         </div>
