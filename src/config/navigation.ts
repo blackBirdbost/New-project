@@ -14,6 +14,8 @@ export const studentNav: NavItem[] = [
   { label: "Examinations", to: "/student/examinations", icon: ClipboardCheck },
   { label: "Mock Exam", to: "/student/mock-exams", icon: ClipboardList },
   { label: "My results", to: "/student/results", icon: BarChart3 },
+  { label: "Official results", to: "/student/official-results", icon: ListChecks },
+  { label: "My certificates", to: "/student/my-certificates", icon: Award },
   { label: "Learning resources", to: "/student/resources", icon: FileText },
   { label: "Announcements", to: "/student/announcements", icon: Megaphone },
   { label: "Academic progress", to: "/student/progress", icon: TrendingUp },
