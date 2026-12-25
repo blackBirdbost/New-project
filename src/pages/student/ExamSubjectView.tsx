@@ -7,28 +7,42 @@ interface Props {
   subjectName: string;
   papers: StudentPaper[];
   categories: StudentCategory[];
-  busy: boolean;
-  onStart: (paperId: string) => void;
+  preparingIds: Set<string>;
+  onStart: (paper: StudentPaper) => void;
 }
 
-export default function ExamSubjectView({ subjectName, papers, categories, busy, onStart }: Props) {
+export default function ExamSubjectView({
+  subjectName,
+  papers,
+  categories,
+  preparingIds,
+  onStart,
+}: Props) {
   const knownNumbers = new Set(categories.map((c) => c.number));
   const otherPapers = papers.filter((p) => !knownNumbers.has(p.category_number));
 
-  const renderPaper = (p: StudentPaper) => (
-    <Card key={p.id} className="space-y-2">
-      <div className="min-w-0">
-        <p className="font-display text-lg font-bold">{p.title}</p>
-        <p className="text-sm text-muted">{p.question_count} questions</p>
-      </div>
+  const renderPaper = (p: StudentPaper) => {
+    const preparing = preparingIds.has(p.id);
 
-      {p.description && <p className="text-sm">{p.description}</p>}
+    return (
+      <Card key={p.id} className="space-y-2">
+        <div className="min-w-0">
+          <p className="font-display text-lg font-bold">{p.title}</p>
+          <p className="text-sm text-muted">{p.question_count} questions</p>
+        </div>
 
-      <Button className="w-full" disabled={busy} onClick={() => onStart(p.id)}>
-        {busy ? "Preparing" : "Start practice"}
-      </Button>
-    </Card>
-  );
+        {p.description && <p className="text-sm">{p.description}</p>}
+
+        <Button
+          className="w-full"
+          disabled={preparing}
+          onClick={() => onStart(p)}
+        >
+          {preparing ? "Preparing..." : "Start practice"}
+        </Button>
+      </Card>
+    );
+  };
 
   return (
     <div className="space-y-5">
