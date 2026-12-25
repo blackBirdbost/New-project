@@ -7,6 +7,7 @@ import {
 export interface NavItem { label: string; to: string; icon: LucideIcon }
 
 export const studentNav: NavItem[] = [
+  { label: "Results & certificates", to: "/admin/results-certificates", icon: Award },
   { label: "Dashboard", to: "/student", icon: LayoutDashboard },
   { label: "My subjects", to: "/student/subjects", icon: BookOpen },
   { label: "Training center", to: "/student/training", icon: Dumbbell },
