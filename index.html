@@ -8,6 +8,29 @@
 
     <title>Smart Exam Training</title>
 
+    <script>
+      // Shows any startup error on the page, so a blank screen always explains itself.
+      (function () {
+        function show(msg) {
+          var box = document.getElementById("startup-error");
+          if (!box) return;
+          box.style.display = "block";
+          box.textContent = "The app could not start:\n\n" + msg;
+        }
+        window.addEventListener("error", function (e) {
+          var target = e.target;
+          if (target && target !== window && target.src) {
+            show("File failed to load: " + target.src);
+          } else {
+            show((e.message || "Unknown error") + (e.filename ? "\n" + e.filename + ":" + e.lineno : ""));
+          }
+        }, true);
+        window.addEventListener("unhandledrejection", function (e) {
+          show(String(e.reason && e.reason.message ? e.reason.message : e.reason));
+        });
+      })();
+    </script>
+
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -19,10 +42,13 @@
   </head>
   <body>
     <div id="root"></div>
+    <div id="startup-error" style="display:none;white-space:pre-wrap;padding:20px;font:14px/1.5 system-ui,sans-serif;color:#C2362F;background:#fff;"></div>
     <script type="module" src="/src/main.tsx"></script>
     <script>
       if ("serviceWorker" in navigator) {
-        window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js"));
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("/sw.js");
+        });
       }
     </script>
   </body>
