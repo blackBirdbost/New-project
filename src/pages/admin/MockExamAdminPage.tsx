@@ -9,7 +9,7 @@ import { listOfferings, type Offering } from "@/modules/academics/academicsServi
 import { COMMON, gradeOptions, streamOptions, subjectOptions } from "@/modules/academics/subjectPicker";
 import {
   createMockExam, deleteMockExam, grantMockRetake, importMockQuestions, listMockAttempts,
-  listMockExams, parseMockCsv, revokeMockRetake, setMockPublished,
+  listMockExams, parseMockCsv, restartMockExam, revokeMockRetake, setMockPublished,
   type MockAttempt, type MockExam, type MockQuestionInput,
 } from "@/modules/mock/mockService";
 
@@ -192,6 +192,28 @@ export default function MockExamAdminPage() {
       await setMockPublished(m.id, !m.is_published);
       setMocks((prev) => prev.map((x) => (x.id === m.id ? { ...x, is_published: !m.is_published } : x)));
       setNotice(m.is_published ? "Hidden from students." : "Published to students.");
+    } catch (e) {
+      setError(msg(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const restart = async (m: MockExam) => {
+    if (!window.confirm(
+      `Restart "${m.title}" for all students? Anyone in the middle of it will be submitted with the answers they have so far, and they will start a new attempt.`
+    )) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const n = await restartMockExam(m.id);
+      setNotice(
+        n === 0
+          ? "Restarted. Students can start a new attempt now."
+          : `Restarted. ${n} open attempt${n === 1 ? "" : "s"} submitted with the answers so far. Students can start a new attempt now.`
+      );
+      if (selectedId === m.id) setAttempts(await listMockAttempts(m.id));
     } catch (e) {
       setError(msg(e));
     } finally {
@@ -386,6 +408,9 @@ export default function MockExamAdminPage() {
                     </Button>
                     <Button variant="secondary" disabled={busy} onClick={() => togglePublish(m)}>
                       {m.is_published ? "Unpublish" : "Publish"}
+                    </Button>
+                    <Button variant="secondary" disabled={busy || m.question_count === 0} onClick={() => restart(m)}>
+                      Restart
                     </Button>
                     <Button variant="ghost" disabled={busy} onClick={() => remove(m)}>Delete</Button>
                   </div>
