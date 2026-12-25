@@ -9,6 +9,7 @@ import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import PendingApproval from "@/pages/PendingApproval";
 import VerifyPage from "@/pages/VerifyPage";
+import VerifyResultPage from "@/pages/VerifyResultPage";
 import CertificatePage from "@/pages/CertificatePage";
 import NotFound from "@/pages/NotFound";
 import StudentDashboard from "@/pages/student/StudentDashboard";
@@ -26,6 +27,8 @@ import ProfilePage from "@/pages/student/ProfilePage";
 import StudentAnnouncementsPage from "@/pages/student/AnnouncementsPage";
 import MockExamListPage from "@/pages/student/MockExamListPage";
 import MockExamPage from "@/pages/student/MockExamPage";
+import OfficialResultsPage from "@/pages/student/OfficialResultsPage";
+import MyCertificatesPage from "@/pages/student/MyCertificatesPage";
 import AdminDashboard from "@/pages/admin/AdminDashboard";
 import StudentsPage from "@/pages/admin/StudentsPage";
 import TeachersPage from "@/pages/admin/TeachersPage";
@@ -62,6 +65,7 @@ const builtStudentPaths = [
   "/student/exam-parts", "/student/examinations", "/student/results",
   "/student/certificates", "/student/progress", "/student/profile",
   "/student/announcements", "/student/mock-exams",
+  "/student/official-results", "/student/my-certificates",
 ];
 const builtAdminPaths = [
   "/admin", "/admin/students", "/admin/teachers", "/admin/roles", "/admin/grades", "/admin/subjects",
@@ -92,6 +96,7 @@ export default function App() {
           <Route path="pending" element={<PendingApproval />} />
           <Route path="verify" element={<VerifyPage />} />
           <Route path="verify/:code" element={<VerifyPage />} />
+          <Route path="verify-result/:code" element={<VerifyResultPage />} />
         </Route>
 
         <Route element={<RequireAuth allow={["student"]} />}>
@@ -107,6 +112,8 @@ export default function App() {
             <Route path="mock-exams/:mockId" element={<MockExamPage />} />
             <Route path="results" element={<StudentResultsPage />} />
             <Route path="results/:attemptId" element={<ExamReviewPage />} />
+            <Route path="official-results" element={<OfficialResultsPage />} />
+            <Route path="my-certificates" element={<MyCertificatesPage />} />
             <Route path="certificates" element={<StudentCertificatesPage />} />
             <Route path="progress" element={<ProgressPage />} />
             <Route path="profile" element={<ProfilePage />} />
