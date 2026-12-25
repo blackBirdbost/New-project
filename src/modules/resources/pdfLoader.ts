@@ -11,36 +11,48 @@ export interface PdfRef {
 
 export type Progress = (percent: number | null, loaded: number) => void;
 
-// Stops two requests for the same file from running at the same time.
 const inFlight = new Map<string, Promise<Blob>>();
 
-function fetchPdf(m: PdfRef, onProgress?: Progress): Promise<Blob> {
-  return getMaterialUrl(m.file_path).then(
-    (url) =>
-      new Promise<Blob>((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open("GET", url, true);
-        xhr.responseType = "arraybuffer";
+async function fetchPdf(m: PdfRef, onProgress?: Progress): Promise<Blob> {
+  const url = await getMaterialUrl(m.file_path);
 
-        xhr.onprogress = (e) => {
-          const total = e.lengthComputable && e.total > 0 ? e.total : (m.file_size_bytes ?? 0);
-          if (total > 0) onProgress?.(Math.min(99, Math.round((e.loaded / total) * 100)), e.loaded);
-          else onProgress?.(null, e.loaded);
-        };
+  let res: Response;
+  try {
+    res = await fetch(url);
+  } catch (e) {
+    const reason = e instanceof Error ? e.message : "unknown error";
+    throw new Error(`Could not reach the file server (${reason}). Check the internet connection and try again.`);
+  }
 
-        xhr.onload = () => {
-          if (xhr.status >= 200 && xhr.status < 300) {
-            onProgress?.(100, xhr.response.byteLength);
-            resolve(new Blob([xhr.response], { type: "application/pdf" }));
-          } else {
-            reject(new Error("The file could not be loaded."));
-          }
-        };
-        xhr.onerror = () =>
-          reject(new Error("No internet connection. Connect once to save this file on your phone."));
-        xhr.send();
-      })
-  );
+  if (!res.ok) {
+    throw new Error(`The file could not be loaded (server error ${res.status}).`);
+  }
+
+  const total = Number(res.headers.get("content-length")) || m.file_size_bytes || 0;
+
+  if (!res.body) {
+    const buffer = await res.arrayBuffer();
+    onProgress?.(100, buffer.byteLength);
+    return new Blob([buffer], { type: "application/pdf" });
+  }
+
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let loaded = 0;
+
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (value) {
+      chunks.push(value);
+      loaded += value.byteLength;
+      if (total > 0) onProgress?.(Math.min(99, Math.round((loaded / total) * 100)), loaded);
+      else onProgress?.(null, loaded);
+    }
+  }
+
+  onProgress?.(100, loaded);
+  return new Blob(chunks as unknown as BlobPart[], { type: "application/pdf" });
 }
 
 // Returns the file from the phone if it's saved. Otherwise downloads it and saves it.
@@ -72,16 +84,24 @@ export async function loadPdf(m: PdfRef, onProgress?: Progress): Promise<Blob> {
   return job;
 }
 
+// Reads only from the phone. Never touches the network.
+export async function loadOfflinePdf(m: PdfRef): Promise<Blob> {
+  const cached = await getCachedPdf(m.file_path).catch(() => null);
+  if (!cached) {
+    throw new Error("This file is not saved on this phone yet. Tap Save offline first.");
+  }
+  return cached.blob;
+}
+
 export async function isSavedOffline(m: PdfRef): Promise<boolean> {
   return hasCachedPdf(m.file_path).catch(() => false);
 }
 
-// Saves a file for offline use without opening it. Never throws.
 export async function prefetchPdf(m: PdfRef): Promise<void> {
   try {
     await loadPdf(m);
   } catch {
-    // Ignore: the student can still tap Save offline or Read later.
+    // Ignore. The student can still tap Save offline or Read later.
   }
 }
 
@@ -109,22 +129,36 @@ export async function downloadPdf(m: PdfRef, onProgress?: Progress): Promise<voi
   triggerSave(blob, m.file_name);
 }
 
-// Opens the file in a new tab. The tab opens first, so phone browsers don't block it.
+// Opens a blob in a new tab. The tab opens first so phone browsers don't block it.
+function showBlob(tab: Window | null, blob: Blob) {
+  const url = URL.createObjectURL(blob);
+  if (tab) tab.location.href = url;
+  else window.location.href = url;
+  setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
+}
+
 export async function openPdf(m: PdfRef, onProgress?: Progress): Promise<void> {
   const tab = window.open("", "_blank");
   try {
     const blob = await loadPdf(m, onProgress);
-    const url = URL.createObjectURL(blob);
-    if (tab) tab.location.href = url;
-    else window.location.href = url;
-    setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
+    showBlob(tab, blob);
   } catch (e) {
     tab?.close();
     throw e;
   }
 }
 
-// Removes saved files that are no longer in the student's list (for example, replaced PDFs).
+export async function openOfflinePdf(m: PdfRef): Promise<void> {
+  const tab = window.open("", "_blank");
+  try {
+    const blob = await loadOfflinePdf(m);
+    showBlob(tab, blob);
+  } catch (e) {
+    tab?.close();
+    throw e;
+  }
+}
+
 export async function pruneOffline(validPaths: string[]): Promise<void> {
   try {
     const keep = new Set(validPaths);
