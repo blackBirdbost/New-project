@@ -49,6 +49,7 @@ import SettingsPage from "@/pages/admin/SettingsPage";
 import AuditPage from "@/pages/admin/AuditPage";
 import AnnouncementsPage from "@/pages/admin/AnnouncementsPage";
 import MockExamAdminPage from "@/pages/admin/MockExamAdminPage";
+import ResultsCertificatesPage from "@/pages/admin/ResultsCertificatesPage";
 import ComingSoon from "@/pages/ComingSoon";
 import { studentNav, adminNav } from "@/config/navigation";
 import { AuthProvider } from "@/modules/authentication/AuthContext";
@@ -66,10 +67,10 @@ const builtAdminPaths = [
   "/admin/chapters", "/admin/questions", "/admin/import", "/admin/training", "/admin/resources",
   "/admin/examinations", "/admin/results", "/admin/grading", "/admin/certificates", "/admin/parts",
   "/admin/analytics", "/admin/settings", "/admin/audit", "/admin/announcements", "/admin/mock-exams",
+  "/admin/results-certificates",
 ];
 
 // Only menu entries that belong to each area become routes.
-// A misplaced entry is skipped instead of crashing the whole app.
 const studentPlaceholders = studentNav.filter(
   (n) => n.to.startsWith("/student/") && !builtStudentPaths.includes(n.to)
 );
@@ -137,6 +138,7 @@ export default function App() {
             <Route path="examinations/:examId" element={<ExamFormPage />} />
             <Route path="mock-exams" element={<MockExamAdminPage />} />
             <Route path="results" element={<ResultsPage />} />
+            <Route path="results-certificates" element={<ResultsCertificatesPage />} />
             <Route path="grading" element={<GradingPage />} />
             <Route path="certificates" element={<AdminCertificatesPage />} />
             <Route path="parts" element={<PartsPage />} />
