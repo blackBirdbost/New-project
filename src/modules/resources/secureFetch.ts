@@ -2,6 +2,17 @@ import { supabase } from "@/integrations/supabase/client";
 
 export type FetchProgress = (percent: number | null, loaded: number) => void;
 
+function readErrorText(blob: Blob): Promise<string> {
+  return blob.text().then((t) => {
+    try {
+      const parsed = JSON.parse(t) as { error?: string };
+      return parsed.error ?? t.slice(0, 200);
+    } catch {
+      return t.slice(0, 200);
+    }
+  }).catch(() => "");
+}
+
 export async function fetchMaterialBlob(
   filePath: string,
   sizeHint: number | null | undefined,
@@ -24,18 +35,15 @@ export async function fetchMaterialBlob(
     };
 
     xhr.onload = () => {
+      const blob = xhr.response as Blob;
       if (xhr.status >= 200 && xhr.status < 300) {
-        const blob = xhr.response as Blob;
         onProgress?.(100, blob.size);
         resolve(blob);
         return;
       }
-      if (xhr.status === 401) reject(new Error("Please sign in again."));
-      else if (xhr.status === 403 || xhr.status === 404) {
-        reject(new Error("This file is not available to your account."));
-      } else {
-        reject(new Error(`The file could not be opened (error ${xhr.status}).`));
-      }
+      readErrorText(blob).then((reason) => {
+        reject(new Error(`${reason || "The file could not be opened."} (code ${xhr.status})`));
+      });
     };
 
     xhr.onerror = () => reject(new Error("Network problem. Check the connection and try again."));
