@@ -55,7 +55,7 @@ async function fetchPdf(m: PdfRef, onProgress?: Progress): Promise<Blob> {
   return new Blob(chunks as unknown as BlobPart[], { type: "application/pdf" });
 }
 
-// Returns the file from the phone if it's saved. Otherwise downloads it and saves it.
+// Returns the file from the phone if saved. Otherwise downloads it and saves it.
 export async function loadPdf(m: PdfRef, onProgress?: Progress): Promise<Blob> {
   const cached = await getCachedPdf(m.file_path).catch(() => null);
   if (cached) {
@@ -75,7 +75,7 @@ export async function loadPdf(m: PdfRef, onProgress?: Progress): Promise<Blob> {
         size: blob.size,
         savedAt: Date.now(),
         blob,
-      }).catch(() => {});
+      });
       return blob;
     })
     .finally(() => inFlight.delete(m.file_path));
@@ -86,23 +86,26 @@ export async function loadPdf(m: PdfRef, onProgress?: Progress): Promise<Blob> {
 
 // Reads only from the phone. Never touches the network.
 export async function loadOfflinePdf(m: PdfRef): Promise<Blob> {
-  const cached = await getCachedPdf(m.file_path).catch(() => null);
+  const cached = await getCachedPdf(m.file_path);
   if (!cached) {
-    throw new Error("This file is not saved on this phone yet. Tap Save offline first.");
+    throw new Error("This file is not saved on this phone. Tap Save offline first.");
   }
   return cached.blob;
 }
 
+// True only if the file is really stored on this phone.
 export async function isSavedOffline(m: PdfRef): Promise<boolean> {
   return hasCachedPdf(m.file_path).catch(() => false);
 }
 
-export async function prefetchPdf(m: PdfRef): Promise<void> {
+// Saves the file in the background. Returns whether it really got saved.
+export async function prefetchPdf(m: PdfRef): Promise<boolean> {
   try {
     await loadPdf(m);
   } catch {
-    // Ignore. The student can still tap Save offline or Read later.
+    // Fall through: the check below decides the result.
   }
+  return isSavedOffline(m);
 }
 
 export async function saveOffline(m: PdfRef, onProgress?: Progress): Promise<void> {
@@ -129,7 +132,6 @@ export async function downloadPdf(m: PdfRef, onProgress?: Progress): Promise<voi
   triggerSave(blob, m.file_name);
 }
 
-// Opens a blob in a new tab. The tab opens first so phone browsers don't block it.
 function showBlob(tab: Window | null, blob: Blob) {
   const url = URL.createObjectURL(blob);
   if (tab) tab.location.href = url;
