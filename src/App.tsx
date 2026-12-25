@@ -68,6 +68,15 @@ const builtAdminPaths = [
   "/admin/analytics", "/admin/settings", "/admin/audit", "/admin/announcements", "/admin/mock-exams",
 ];
 
+// Only menu entries that belong to each area become routes.
+// A misplaced entry is skipped instead of crashing the whole app.
+const studentPlaceholders = studentNav.filter(
+  (n) => n.to.startsWith("/student/") && !builtStudentPaths.includes(n.to)
+);
+const adminPlaceholders = adminNav.filter(
+  (n) => n.to.startsWith("/admin/") && !builtAdminPaths.includes(n.to)
+);
+
 export default function App() {
   return (
     <AuthProvider>
@@ -101,7 +110,7 @@ export default function App() {
             <Route path="profile" element={<ProfilePage />} />
             <Route path="announcements" element={<StudentAnnouncementsPage />} />
             <Route path="certificates/:id" element={<CertificatePage />} />
-            {studentNav.filter((n) => !builtStudentPaths.includes(n.to)).map((n) => (
+            {studentPlaceholders.map((n) => (
               <Route key={n.to} path={n.to.replace("/student/", "")} element={<ComingSoon title={n.label} />} />
             ))}
           </Route>
@@ -136,7 +145,7 @@ export default function App() {
             <Route path="audit" element={<AuditPage />} />
             <Route path="announcements" element={<AnnouncementsPage />} />
             <Route path="certificates/:id" element={<CertificatePage />} />
-            {adminNav.filter((n) => !builtAdminPaths.includes(n.to)).map((n) => (
+            {adminPlaceholders.map((n) => (
               <Route key={n.to} path={n.to.replace("/admin/", "")} element={<ComingSoon title={n.label} />} />
             ))}
           </Route>
