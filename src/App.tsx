@@ -24,6 +24,8 @@ import StudentCertificatesPage from "@/pages/student/CertificatesPage";
 import ProgressPage from "@/pages/student/ProgressPage";
 import ProfilePage from "@/pages/student/ProfilePage";
 import StudentAnnouncementsPage from "@/pages/student/AnnouncementsPage";
+import MockExamListPage from "@/pages/student/MockExamListPage";
+import MockExamPage from "@/pages/student/MockExamPage";
 import AdminDashboard from "@/pages/admin/AdminDashboard";
 import StudentsPage from "@/pages/admin/StudentsPage";
 import TeachersPage from "@/pages/admin/TeachersPage";
@@ -46,9 +48,8 @@ import AnalyticsPage from "@/pages/admin/AnalyticsPage";
 import SettingsPage from "@/pages/admin/SettingsPage";
 import AuditPage from "@/pages/admin/AuditPage";
 import AnnouncementsPage from "@/pages/admin/AnnouncementsPage";
+import MockExamAdminPage from "@/pages/admin/MockExamAdminPage";
 import ComingSoon from "@/pages/ComingSoon";
-import StudentMockExams from "@/features/student-mock-exam/StudentMockExams";
-import AdminMockExams from "@/features/admin-mock-exam/AdminMockExams";
 import { studentNav, adminNav } from "@/config/navigation";
 import { AuthProvider } from "@/modules/authentication/AuthContext";
 import RequireAuth from "@/modules/authentication/RequireAuth";
@@ -64,8 +65,7 @@ const builtAdminPaths = [
   "/admin", "/admin/students", "/admin/teachers", "/admin/roles", "/admin/grades", "/admin/subjects",
   "/admin/chapters", "/admin/questions", "/admin/import", "/admin/training", "/admin/resources",
   "/admin/examinations", "/admin/results", "/admin/grading", "/admin/certificates", "/admin/parts",
-  "/admin/analytics", "/admin/settings", "/admin/audit", "/admin/announcements",
-  "/admin/mock-exams",
+  "/admin/analytics", "/admin/settings", "/admin/audit", "/admin/announcements", "/admin/mock-exams",
 ];
 
 export default function App() {
@@ -92,7 +92,8 @@ export default function App() {
             <Route path="exam-parts" element={<ExamPartsPage />} />
             <Route path="examinations" element={<StudentExaminationsPage />} />
             <Route path="examinations/attempt/:attemptId" element={<ExamAttemptPage />} />
-            <Route path="mock-exams" element={<StudentMockExams />} />
+            <Route path="mock-exams" element={<MockExamListPage />} />
+            <Route path="mock-exams/:mockId" element={<MockExamPage />} />
             <Route path="results" element={<StudentResultsPage />} />
             <Route path="results/:attemptId" element={<ExamReviewPage />} />
             <Route path="certificates" element={<StudentCertificatesPage />} />
@@ -125,7 +126,7 @@ export default function App() {
             <Route path="examinations" element={<ExaminationsPage />} />
             <Route path="examinations/new" element={<ExamFormPage />} />
             <Route path="examinations/:examId" element={<ExamFormPage />} />
-            <Route path="mock-exams" element={<AdminMockExams />} />
+            <Route path="mock-exams" element={<MockExamAdminPage />} />
             <Route path="results" element={<ResultsPage />} />
             <Route path="grading" element={<GradingPage />} />
             <Route path="certificates" element={<AdminCertificatesPage />} />
