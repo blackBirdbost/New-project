@@ -9,8 +9,8 @@ import {
   type MaterialCategory, type StudentMaterial,
 } from "@/modules/resources/materialService";
 import {
-  downloadPdf, isSavedOffline, openPdf, prefetchPdf, pruneOffline, removeOfflineCopy, saveOffline,
-  type Progress,
+  downloadPdf, isSavedOffline, openOfflinePdf, openPdf, prefetchPdf, pruneOffline,
+  removeOfflineCopy, saveOffline, type Progress,
 } from "@/modules/resources/pdfLoader";
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
@@ -46,9 +46,11 @@ interface SubjectBlock {
   items: StudentMaterial[];
 }
 
+type Action = "read" | "readOffline" | "download" | "save";
+
 interface BusyState {
   id: string;
-  action: "read" | "download" | "save";
+  action: Action;
   percent: number | null;
   loaded: number;
 }
@@ -90,6 +92,13 @@ function ProgressRing({ percent }: { percent: number | null }) {
   );
 }
 
+const busyLabel: Record<Action, string> = {
+  read: "Opening…",
+  readOffline: "Opening from this phone…",
+  download: "Downloading…",
+  save: "Saving…",
+};
+
 export default function StudentResourcesPage() {
   const [materials, setMaterials] = useState<StudentMaterial[]>([]);
   const [placement, setPlacement] = useState("");
@@ -103,7 +112,6 @@ export default function StudentResourcesPage() {
   const [autoSave, setAutoSave] = useState(() => localStorage.getItem(AUTO_SAVE_KEY) !== "off");
   const fileListRef = useRef<HTMLDivElement | null>(null);
 
-  // Load the list. If the phone is offline, show the last list saved on this phone.
   useEffect(() => {
     let active = true;
 
@@ -129,7 +137,7 @@ export default function StudentResourcesPage() {
         void pruneOffline(list.map((m) => m.file_path));
       } catch (e) {
         if (!active) return;
-        if (cache) setNotice("You are offline. Showing the resources saved on this phone.");
+        if (cache) setNotice("Could not refresh the list. Showing the resources saved on this phone.");
         else setError(msg(e));
       } finally {
         if (active) setLoading(false);
@@ -142,7 +150,6 @@ export default function StudentResourcesPage() {
     };
   }, []);
 
-  // Check which files are already saved on this phone.
   useEffect(() => {
     let active = true;
     (async () => {
@@ -170,14 +177,12 @@ export default function StudentResourcesPage() {
   const openBlock = blocks.find((b) => b.key === open?.key) ?? null;
   const openItems = openBlock && open ? openBlock.items.filter((m) => m.category === open.category) : [];
 
-  // Scroll the file list into view when a category is opened.
   useEffect(() => {
     if (open && fileListRef.current) {
       fileListRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }, [open]);
 
-  // When a category opens, save its files in the background, one at a time.
   useEffect(() => {
     if (!open || !openBlock || !autoSave || !navigator.onLine) return;
     const pending = openBlock.items.filter((m) => m.category === open.category && !saved[m.file_path]);
@@ -216,7 +221,7 @@ export default function StudentResourcesPage() {
 
   const run = async (
     m: StudentMaterial,
-    action: BusyState["action"],
+    action: Action,
     task: (onProgress: Progress) => Promise<void>
   ) => {
     setError(null);
@@ -224,9 +229,9 @@ export default function StudentResourcesPage() {
     setBusy({ id: m.id, action, percent: 0, loaded: 0 });
     try {
       await task((percent, loaded) => setBusy({ id: m.id, action, percent, loaded }));
-      setSaved((s) => ({ ...s, [m.file_path]: true }));
+      if (action !== "readOffline") setSaved((s) => ({ ...s, [m.file_path]: true }));
       if (action === "download") setNotice(`${m.file_name} was saved to your Downloads.`);
-      if (action === "save") setNotice(`${m.title} is saved on this phone. You can open it without internet.`);
+      if (action === "save") setNotice(`${m.title} is saved on this phone. You can read it without internet.`);
     } catch (e) {
       setError(msg(e));
     } finally {
@@ -342,9 +347,7 @@ export default function StudentResourcesPage() {
                   <div className="flex items-center gap-4 rounded-lg bg-page p-3">
                     <ProgressRing percent={busy.percent} />
                     <div className="min-w-0 text-sm">
-                      <p className="font-semibold text-text">
-                        {busy.action === "read" ? "Opening…" : busy.action === "download" ? "Downloading…" : "Saving…"}
-                      </p>
+                      <p className="font-semibold text-text">{busyLabel[busy.action]}</p>
                       <p className="text-muted">
                         {formatSize(busy.loaded)}
                         {m.file_size_bytes ? ` of ${formatSize(m.file_size_bytes)}` : ""}
@@ -362,6 +365,18 @@ export default function StudentResourcesPage() {
                       className="rounded-lg border border-ink px-4 py-2 text-sm font-semibold text-ink hover:bg-ink hover:text-white disabled:opacity-60"
                     >
                       Read
+                    </button>
+                  )}
+
+                  {m.can_read && (
+                    <button
+                      type="button"
+                      onClick={() => run(m, "readOffline", () => openOfflinePdf(m))}
+                      disabled={busy !== null || !isSaved}
+                      title={isSaved ? "Open the saved copy" : "Save offline first"}
+                      className="rounded-lg border border-ink px-4 py-2 text-sm font-semibold text-ink hover:bg-ink hover:text-white disabled:opacity-40"
+                    >
+                      Read offline
                     </button>
                   )}
 
@@ -388,7 +403,7 @@ export default function StudentResourcesPage() {
                       type="button"
                       onClick={() => run(m, "save", (p) => saveOffline(m, p))}
                       disabled={busy !== null}
-                      className="rounded-lg border border-ink px-4 py-2 text-sm font-semibold text-ink hover:bg-ink hover:text-white disabled:opacity-60"
+                      className="rounded-lg border border-line px-4 py-2 text-sm font-semibold text-muted disabled:opacity-60"
                     >
                       Save offline
                     </button>
