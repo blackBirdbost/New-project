@@ -11,7 +11,7 @@ function loadJsPdf(): Promise<any> {
   if (!jsPdfPromise) {
     jsPdfPromise = import(/* @vite-ignore */ JSPDF_URL)
       .then((m: any) => m.jsPDF ?? m.default?.jsPDF ?? m.default)
-      .catch((e) => {
+      .catch(() => {
         jsPdfPromise = null;
         throw new Error("The PDF library could not load. Check the internet connection and try again.");
       });
