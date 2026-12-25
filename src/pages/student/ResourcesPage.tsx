@@ -10,8 +10,9 @@ import {
 } from "@/modules/resources/materialService";
 import {
   downloadPdf, isSavedOffline, openOfflinePdf, openPdf, prefetchPdf, pruneOffline,
-  removeOfflineCopy, saveOffline, type Progress,
+  removeOfflineCopy, saveOffline, type PdfRef, type Progress,
 } from "@/modules/resources/pdfLoader";
+import { firstPageImage } from "@/modules/resources/pdfPreview";
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 
@@ -55,6 +56,13 @@ interface BusyState {
   loaded: number;
 }
 
+const busyLabel: Record<Action, string> = {
+  read: "Opening…",
+  readOffline: "Opening from this phone…",
+  download: "Downloading…",
+  save: "Saving…",
+};
+
 function ProgressRing({ percent }: { percent: number | null }) {
   const size = 72;
   const stroke = 7;
@@ -92,12 +100,52 @@ function ProgressRing({ percent }: { percent: number | null }) {
   );
 }
 
-const busyLabel: Record<Action, string> = {
-  read: "Opening…",
-  readOffline: "Opening from this phone…",
-  download: "Downloading…",
-  save: "Saving…",
-};
+// Shows page 1 of the PDF as a picture, so the student sees the book before opening it.
+function FirstPagePreview({ file }: { file: PdfRef }) {
+  const [src, setSrc] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    setSrc(null);
+    setFailed(null);
+    firstPageImage(file)
+      .then((url) => {
+        if (active) setSrc(url);
+      })
+      .catch((e) => {
+        if (active) setFailed(msg(e));
+      });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [file.file_path]);
+
+  if (failed) {
+    return (
+      <div className="flex h-40 items-center justify-center rounded-lg border border-dashed border-line bg-page p-3 text-center text-xs text-muted">
+        Preview not available. {failed}
+      </div>
+    );
+  }
+
+  if (!src) {
+    return (
+      <div className="flex h-40 items-center justify-center rounded-lg border border-line bg-page text-xs text-muted">
+        Loading first page…
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={`First page of ${file.file_name}`}
+      className="max-h-96 w-full rounded-lg border border-line bg-white object-contain object-top"
+    />
+  );
+}
 
 export default function StudentResourcesPage() {
   const [materials, setMaterials] = useState<StudentMaterial[]>([]);
@@ -150,7 +198,6 @@ export default function StudentResourcesPage() {
     };
   }, []);
 
-  // Saved state always comes from the phone's storage.
   const refreshSaved = async (list: StudentMaterial[]) => {
     const map: Record<string, boolean> = {};
     for (const m of list) map[m.file_path] = await isSavedOffline(m);
@@ -180,7 +227,6 @@ export default function StudentResourcesPage() {
   }, [materials]);
 
   const openBlock = blocks.find((b) => b.key === open?.key) ?? null;
-  const openItems = openBlock && open ? openBlock.items.filter((m) => m.category === open.category) : [];
 
   useEffect(() => {
     if (open && fileListRef.current) {
@@ -188,7 +234,7 @@ export default function StudentResourcesPage() {
     }
   }, [open]);
 
-  // Background save for the open category. The label changes only when storage confirms it.
+  // Background save for the open category. Labels change only when storage confirms it.
   useEffect(() => {
     if (!open || !openBlock || !autoSave || !navigator.onLine) return;
     const pending = openBlock.items.filter((m) => m.category === open.category);
@@ -243,7 +289,6 @@ export default function StudentResourcesPage() {
     } catch (e) {
       setError(msg(e));
     } finally {
-      // Always re-check storage, so the labels match what is really on the phone.
       const ok = await isSavedOffline(m);
       setSaved((s) => ({ ...s, [m.file_path]: ok }));
       setBusy(null);
@@ -260,6 +305,99 @@ export default function StudentResourcesPage() {
     } catch (e) {
       setError(msg(e));
     }
+  };
+
+  const renderFile = (m: StudentMaterial) => {
+    const isMine = busy?.id === m.id;
+    const isSaved = !!saved[m.file_path];
+
+    return (
+      <div key={m.id} className="space-y-3 rounded-xl border border-line bg-page p-3">
+        <FirstPagePreview file={m} />
+
+        <div className="min-w-0">
+          <p className="font-semibold">{m.title}</p>
+          <p className="truncate text-sm text-muted">
+            {m.file_name} · {formatSize(m.file_size_bytes)}
+          </p>
+          <p className={`mt-1 text-xs font-semibold ${isSaved ? "text-ok" : "text-muted"}`}>
+            {isSaved
+              ? "Saved on this phone"
+              : prefetchingId === m.id
+                ? "Saving for offline…"
+                : "Not saved on this phone yet"}
+          </p>
+          {!m.can_read && <p className="mt-1 text-xs font-semibold text-muted">Download to read this file</p>}
+        </div>
+
+        {isMine && busy && (
+          <div className="flex items-center gap-4 rounded-lg bg-white p-3">
+            <ProgressRing percent={busy.percent} />
+            <div className="min-w-0 text-sm">
+              <p className="font-semibold text-text">{busyLabel[busy.action]}</p>
+              <p className="text-muted">
+                {formatSize(busy.loaded)}
+                {m.file_size_bytes ? ` of ${formatSize(m.file_size_bytes)}` : ""}
+              </p>
+            </div>
+          </div>
+        )}
+
+        <div className="flex flex-wrap gap-2">
+          {m.can_read && (
+            <button
+              type="button"
+              onClick={() => run(m, "read", (p) => openPdf(m, p))}
+              disabled={busy !== null}
+              className="rounded-lg border border-ink bg-white px-4 py-2 text-sm font-semibold text-ink hover:bg-ink hover:text-white disabled:opacity-60"
+            >
+              Read
+            </button>
+          )}
+
+          {m.can_read && (
+            <button
+              type="button"
+              onClick={() => run(m, "readOffline", () => openOfflinePdf(m))}
+              disabled={busy !== null || !isSaved}
+              title={isSaved ? "Open the saved copy" : "Save offline first"}
+              className="rounded-lg border border-ink bg-white px-4 py-2 text-sm font-semibold text-ink hover:bg-ink hover:text-white disabled:opacity-40"
+            >
+              Read offline
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => run(m, "download", (p) => downloadPdf(m, p))}
+            disabled={busy !== null}
+            className="rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+          >
+            Download
+          </button>
+
+          {isSaved ? (
+            <button
+              type="button"
+              onClick={() => removeCopy(m)}
+              disabled={busy !== null}
+              className="rounded-lg border border-line bg-white px-4 py-2 text-sm font-semibold text-muted disabled:opacity-60"
+            >
+              Remove offline copy
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => run(m, "save", (p) => saveOffline(m, p))}
+              disabled={busy !== null}
+              className="rounded-lg border border-line bg-white px-4 py-2 text-sm font-semibold text-muted disabled:opacity-60"
+            >
+              Save offline
+            </button>
+          )}
+        </div>
+      </div>
+    );
   };
 
   return (
@@ -295,9 +433,10 @@ export default function StudentResourcesPage() {
 
             <div className="space-y-2">
               {CATEGORIES.map((c) => {
-                const n = b.items.filter((m) => m.category === c).length;
+                const items = b.items.filter((m) => m.category === c);
                 const selected = open?.key === b.key && open.category === c;
-                if (n === 0) {
+
+                if (items.length === 0) {
                   return (
                     <div key={c} className="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-muted">
                       <span>{categoryInfo[c].short} · {categoryInfo[c].label}</span>
@@ -305,126 +444,33 @@ export default function StudentResourcesPage() {
                     </div>
                   );
                 }
+
                 return (
-                  <button
-                    key={c}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => toggleCategory(b.key, c)}
-                    className={`flex w-full min-h-[44px] items-center justify-between rounded-lg border px-3 py-2 text-left text-sm font-semibold ${
-                      selected ? "border-ink bg-ink text-white" : "border-line bg-white text-ink"
-                    }`}
-                  >
-                    <span>{categoryInfo[c].short} · {categoryInfo[c].label}</span>
-                    <span>{n} file{n === 1 ? "" : "s"}</span>
-                  </button>
+                  <div key={c} className="space-y-2">
+                    <button
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => toggleCategory(b.key, c)}
+                      className={`flex w-full min-h-[44px] items-center justify-between rounded-lg border px-3 py-2 text-left text-sm font-semibold ${
+                        selected ? "border-ink bg-ink text-white" : "border-line bg-white text-ink"
+                      }`}
+                    >
+                      <span>{categoryInfo[c].short} · {categoryInfo[c].label}</span>
+                      <span>{items.length} file{items.length === 1 ? "" : "s"}</span>
+                    </button>
+
+                    {selected && (
+                      <div ref={fileListRef} className="scroll-mt-4 space-y-3">
+                        {items.map((m) => renderFile(m))}
+                      </div>
+                    )}
+                  </div>
                 );
               })}
             </div>
           </Card>
         ))}
       </div>
-
-      {open && openBlock && (
-        <div ref={fileListRef} className="scroll-mt-4 space-y-3">
-          <h2 className="text-base font-bold text-ink">
-            {openBlock.name} · {categoryInfo[open.category].label}
-          </h2>
-
-          {openItems.map((m) => {
-            const isMine = busy?.id === m.id;
-            const isSaved = !!saved[m.file_path];
-
-            return (
-              <Card key={m.id} className="space-y-3">
-                <div className="min-w-0">
-                  <p className="font-semibold">{m.title}</p>
-                  <p className="truncate text-sm text-muted">
-                    {m.file_name} · {formatSize(m.file_size_bytes)}
-                  </p>
-                  <p className={`mt-1 text-xs font-semibold ${isSaved ? "text-ok" : "text-muted"}`}>
-                    {isSaved
-                      ? "Saved on this phone"
-                      : prefetchingId === m.id
-                        ? "Saving for offline…"
-                        : "Not saved on this phone yet"}
-                  </p>
-                  {!m.can_read && (
-                    <p className="mt-1 text-xs font-semibold text-muted">Download to read this file</p>
-                  )}
-                </div>
-
-                {isMine && busy && (
-                  <div className="flex items-center gap-4 rounded-lg bg-page p-3">
-                    <ProgressRing percent={busy.percent} />
-                    <div className="min-w-0 text-sm">
-                      <p className="font-semibold text-text">{busyLabel[busy.action]}</p>
-                      <p className="text-muted">
-                        {formatSize(busy.loaded)}
-                        {m.file_size_bytes ? ` of ${formatSize(m.file_size_bytes)}` : ""}
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                <div className="flex flex-wrap gap-2">
-                  {m.can_read && (
-                    <button
-                      type="button"
-                      onClick={() => run(m, "read", (p) => openPdf(m, p))}
-                      disabled={busy !== null}
-                      className="rounded-lg border border-ink px-4 py-2 text-sm font-semibold text-ink hover:bg-ink hover:text-white disabled:opacity-60"
-                    >
-                      Read
-                    </button>
-                  )}
-
-                  {m.can_read && (
-                    <button
-                      type="button"
-                      onClick={() => run(m, "readOffline", () => openOfflinePdf(m))}
-                      disabled={busy !== null || !isSaved}
-                      title={isSaved ? "Open the saved copy" : "Save offline first"}
-                      className="rounded-lg border border-ink px-4 py-2 text-sm font-semibold text-ink hover:bg-ink hover:text-white disabled:opacity-40"
-                    >
-                      Read offline
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => run(m, "download", (p) => downloadPdf(m, p))}
-                    disabled={busy !== null}
-                    className="rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
-                  >
-                    Download
-                  </button>
-
-                  {isSaved ? (
-                    <button
-                      type="button"
-                      onClick={() => removeCopy(m)}
-                      disabled={busy !== null}
-                      className="rounded-lg border border-line px-4 py-2 text-sm font-semibold text-muted disabled:opacity-60"
-                    >
-                      Remove offline copy
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => run(m, "save", (p) => saveOffline(m, p))}
-                      disabled={busy !== null}
-                      className="rounded-lg border border-line px-4 py-2 text-sm font-semibold text-muted disabled:opacity-60"
-                    >
-                      Save offline
-                    </button>
-                  )}
-                </div>
-              </Card>
-            );
-          })}
-        </div>
-      )}
     </div>
   );
 }
