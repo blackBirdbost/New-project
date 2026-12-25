@@ -37,6 +37,7 @@ export const adminNav: NavItem[] = [
   { label: "Mock Exam", to: "/admin/mock-exams", icon: ClipboardList },
   { label: "Results", to: "/admin/results", icon: BarChart3 },
   { label: "Results & certificates", to: "/admin/results-certificates", icon: Award },
+  { label: "Cumulative results", to: "/admin/cumulative-results", icon: Layers },
   { label: "Grading", to: "/admin/grading", icon: ClipboardCheck },
   { label: "Certificates", to: "/admin/certificates", icon: Trophy },
   { label: "Exam parts", to: "/admin/parts", icon: FileText },
