@@ -209,6 +209,12 @@ export function parseMockCsv(text: string): {
       explanation: get("explanation"),
     });
   });
-
   return { rows, errors, fatal: null };
 }
+
+export async function restartMockExam(mockId: string): Promise<number> {
+  const { data, error } = await supabase.rpc("mock_admin_restart", { _mock: mockId });
+  if (error) fail(error.message);
+  return Number(data ?? 0);
+}
+
