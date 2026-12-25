@@ -1,126 +1,207 @@
-import { supabase } from "@/integrations/supabase/client";
+import { useEffect, useState } from "react";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import { inputClass } from "@/components/ui/Field";
+import type { AnswerValue, StartResult, TQuestion } from "./trainingService";
 
-export type TrainingMode = "chapter" | "subject" | "random" | "weak" | "full_revision" | "custom";
-export type TType = "mcq" | "fill_blank" | "matching";
-export type AnswerValue = string | string[];
+const PAGE_SIZE = 5;
 
-export const modeInfo: Record<TrainingMode, { label: string; text: string }> = {
-  chapter: { label: "Chapter practice", text: "Practice one chapter of a subject." },
-  subject: { label: "Subject practice", text: "Mixed questions from all chapters of a subject." },
-  random: { label: "Random practice", text: "A random mix from all your subjects." },
-  weak: { label: "Weak topic practice", text: "Questions you answered wrongly last time." },
-  full_revision: { label: "Full subject revision", text: "Every question of a subject in chapter order, up to 100." },
-  custom: { label: "Custom practice", text: "Choose your own subject, chapter and filters." },
-};
+const isAnswered = (v: AnswerValue | undefined) =>
+  v === undefined ? false : Array.isArray(v) ? v.some((x) => x.trim() !== "") : v.trim() !== "";
 
-export const tTypeLabels: Record<TType, string> = {
-  mcq: "Multiple choice",
-  fill_blank: "Fill in the blank",
-  matching: "Matching",
-};
+export default function TrainingRunner({ data, busy, onSubmit, onCancel }: {
+  data: StartResult;
+  busy: boolean;
+  onSubmit: (answers: Record<string, AnswerValue>) => void;
+  onCancel: () => void;
+}) {
+  const questions = data.questions;
+  const pageCount = Math.max(1, Math.ceil(questions.length / PAGE_SIZE));
+  const [page, setPage] = useState(0);
+  const [answers, setAnswers] = useState<Record<string, AnswerValue>>({});
 
-export interface TQuestion {
-  id: string;
-  type: TType;
-  statement: string;
-  marks: number;
-  difficulty: string;
-  options: { label: string; text: string }[] | null;
-  blanks: number | null;
-  lefts: string[] | null;
-  rights: string[] | null;
-}
+  const answered = questions.filter((x) => isAnswered(answers[x.id])).length;
+  const from = page * PAGE_SIZE;
+  const to = Math.min(from + PAGE_SIZE, questions.length);
+  const pageQuestions = questions.slice(from, to);
+  const isLast = page >= pageCount - 1;
 
-export interface StartResult {
-  session_id: string;
-  mode: TrainingMode;
-  questions: TQuestion[];
-}
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [page]);
 
-export interface ReviewItem {
-  id: string;
-  type: TType;
-  statement: string;
-  explanation: string | null;
-  marks: number;
-  marks_awarded: number;
-  is_correct: boolean | null;
-  student_answer: unknown;
-  options: { label: string; text: string; correct: boolean }[] | null;
-  accepted: string[][] | null;
-  pairs: { left: string; right: string }[] | null;
-}
+  const set = (id: string, v: AnswerValue) => setAnswers((a) => ({ ...a, [id]: v }));
 
-export interface ReviewSession {
-  id: string;
-  mode: TrainingMode;
-  total_questions: number;
-  attempted: number;
-  correct: number;
-  incorrect: number;
-  unanswered: number;
-  total_marks: number;
-  marks_obtained: number;
-  percentage: number;
-  time_spent_seconds: number;
-}
+  const setItem = (q: TQuestion, len: number, i: number, value: string) => {
+    setAnswers((a) => {
+      const current = a[q.id];
+      const cur = Array.isArray(current) ? [...current] : Array<string>(len).fill("");
+      cur[i] = value;
+      return { ...a, [q.id]: cur };
+    });
+  };
 
-export interface Review {
-  session: ReviewSession;
-  items: ReviewItem[];
-}
+  const submit = () => {
+    const missing = questions.length - answered;
+    if (missing > 0 && !window.confirm(`You have ${missing} unanswered question${missing === 1 ? "" : "s"}. Submit anyway?`)) return;
+    onSubmit(answers);
+  };
 
-type One<T> = T | T[] | null;
-const one = <T,>(v: One<T>): T | null => (Array.isArray(v) ? v[0] ?? null : v);
+  const quit = () => {
+    if (window.confirm("Leave this practice session? Your answers will be lost.")) onCancel();
+  };
 
-export interface HistoryRow {
-  id: string;
-  mode: TrainingMode;
-  total_questions: number;
-  correct: number;
-  percentage: number;
-  marks_obtained: number;
-  total_marks: number;
-  completed_at: string | null;
-  chapters: One<{ title: string }>;
-  subject_offerings: One<{ subjects: One<{ name: string }> }>;
-}
+  const pageAnswered = (p: number) => {
+    const start = p * PAGE_SIZE;
+    const end = Math.min(start + PAGE_SIZE, questions.length);
+    return questions.slice(start, end).every((x) => isAnswered(answers[x.id]));
+  };
 
-export const historyTitle = (h: HistoryRow) =>
-  one(one(h.subject_offerings)?.subjects ?? null)?.name ?? "Mixed practice";
-export const historyChapter = (h: HistoryRow) => one(h.chapters)?.title ?? null;
+  return (
+    <div className="mx-auto max-w-2xl space-y-4">
+      <div>
+        <div className="flex items-center justify-between text-sm font-semibold">
+          <span>Questions {from + 1} to {to} of {questions.length}</span>
+          <span className="text-muted">{answered} answered</span>
+        </div>
+        <div
+          className="mt-2 h-2 overflow-hidden rounded-full bg-line"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={questions.length}
+          aria-valuenow={answered}
+        >
+          <div className="h-full bg-ink" style={{ width: `${(answered / questions.length) * 100}%` }} />
+        </div>
+      </div>
 
-export async function startTraining(p: {
-  mode: TrainingMode; offeringId: string | null; chapterId: string | null;
-  count: number; difficulty: string; types: TType[];
-}): Promise<StartResult> {
-  const { data, error } = await supabase.rpc("start_training", {
-    _mode: p.mode, _offering: p.offeringId, _chapter: p.chapterId,
-    _count: p.count, _difficulty: p.difficulty, _types: p.types,
-  });
-  if (error) throw new Error(error.message);
-  return data as unknown as StartResult;
-}
+      {pageQuestions.map((q, offset) => {
+        const number = from + offset + 1;
+        const mine = answers[q.id];
+        const fillCount = q.blanks ?? 1;
+        const lefts = q.lefts ?? [];
 
-export async function submitTraining(sessionId: string, answers: Record<string, AnswerValue>): Promise<Review> {
-  const { data, error } = await supabase.rpc("submit_training", { _session: sessionId, _answers: answers });
-  if (error) throw new Error(error.message);
-  return data as unknown as Review;
-}
+        return (
+          <Card key={q.id} className="space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-sm text-muted">
+                Question {number} · {q.marks} mark{q.marks === 1 ? "" : "s"} · {q.difficulty}
+              </p>
+              <span className={`text-xs font-semibold ${isAnswered(mine) ? "text-ok" : "text-muted"}`}>
+                {isAnswered(mine) ? "Answered" : "Not answered"}
+              </span>
+            </div>
 
-export async function getReview(sessionId: string): Promise<Review> {
-  const { data, error } = await supabase.rpc("get_training_review", { _session: sessionId });
-  if (error) throw new Error(error.message);
-  return data as unknown as Review;
-}
+            <p className="font-display text-xl font-bold">{q.statement}</p>
 
-export async function listHistory(): Promise<HistoryRow[]> {
-  const { data, error } = await supabase
-    .from("training_sessions")
-    .select("id, mode, total_questions, correct, percentage, marks_obtained, total_marks, completed_at, chapters(title), subject_offerings(subjects(name))")
-    .eq("status", "completed")
-    .order("completed_at", { ascending: false })
-    .limit(20);
-  if (error) throw new Error(error.message);
-  return (data ?? []) as unknown as HistoryRow[];
+            {q.type === "mcq" && (
+              <div className="space-y-2">
+                {q.options?.map((o) => {
+                  const picked = mine === o.label;
+                  return (
+                    <button
+                      key={o.label}
+                      onClick={() => set(q.id, o.label)}
+                      aria-pressed={picked}
+                      className={`flex w-full items-center gap-3 rounded-lg border px-3 py-3 text-left min-h-[48px] ${
+                        picked ? "border-ink bg-ink-tint" : "border-line bg-white"
+                      }`}
+                    >
+                      <span
+                        className={`grid h-7 w-7 shrink-0 place-items-center rounded-full border text-sm font-bold ${
+                          picked ? "border-ink bg-ink text-white" : "border-line text-muted"
+                        }`}
+                      >
+                        {o.label}
+                      </span>
+                      <span>{o.text}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {q.type === "fill_blank" && (
+              <div className="space-y-2">
+                {Array.from({ length: fillCount }, (_, i) => (
+                  <input
+                    key={i}
+                    className={`${inputClass} mt-0`}
+                    aria-label={`Blank ${i + 1}`}
+                    placeholder={fillCount > 1 ? `Blank ${i + 1}` : "Your answer"}
+                    value={Array.isArray(mine) ? mine[i] ?? "" : ""}
+                    onChange={(e) => setItem(q, fillCount, i, e.target.value)}
+                  />
+                ))}
+              </div>
+            )}
+
+            {q.type === "matching" && (
+              <div className="space-y-3">
+                {lefts.map((left, i) => (
+                  <label key={i} className="block text-sm font-semibold">
+                    {left}
+                    <select
+                      className={inputClass}
+                      value={Array.isArray(mine) ? mine[i] ?? "" : ""}
+                      onChange={(e) => setItem(q, lefts.length, i, e.target.value)}
+                    >
+                      <option value="">Select a match</option>
+                      {q.rights?.map((r, j) => (
+                        <option key={j} value={r}>{r}</option>
+                      ))}
+                    </select>
+                  </label>
+                ))}
+              </div>
+            )}
+          </Card>
+        );
+      })}
+
+      <div className="flex gap-2">
+        <Button variant="secondary" className="flex-1" disabled={page === 0} onClick={() => setPage(page - 1)}>
+          Previous
+        </Button>
+        {!isLast ? (
+          <Button className="flex-1" onClick={() => setPage(page + 1)}>Next</Button>
+        ) : (
+          <Button className="flex-1" disabled={busy} onClick={submit}>
+            {busy ? "Grading" : "Submit"}
+          </Button>
+        )}
+      </div>
+
+      <div>
+        <p className="mb-2 text-sm font-semibold">Jump to questions</p>
+        <div className="flex flex-wrap gap-2">
+          {Array.from({ length: pageCount }, (_, p) => {
+            const start = p * PAGE_SIZE + 1;
+            const end = Math.min((p + 1) * PAGE_SIZE, questions.length);
+            const done = pageAnswered(p);
+            return (
+              <button
+                key={p}
+                onClick={() => setPage(p)}
+                aria-label={`Questions ${start} to ${end}${done ? ", all answered" : ""}`}
+                aria-pressed={p === page}
+                className={`min-w-[64px] rounded-lg border px-3 py-2 text-sm font-semibold min-h-[44px] ${
+                  p === page ? "border-ink ring-2 ring-ink" : "border-line"
+                } ${done ? "bg-ink-tint text-ink-dark" : "bg-white"}`}
+              >
+                {start}-{end}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap gap-2 pt-2">
+        {!isLast && (
+          <Button variant="secondary" disabled={busy} onClick={submit}>Submit now</Button>
+        )}
+        <Button variant="ghost" onClick={quit}>Quit session</Button>
+      </div>
+    </div>
+  );
 }
