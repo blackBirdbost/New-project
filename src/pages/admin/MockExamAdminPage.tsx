@@ -34,6 +34,10 @@ export default function MockExamAdminPage() {
   const [attempts, setAttempts] = useState<MockAttempt[]>([]);
   const [loadingAttempts, setLoadingAttempts] = useState(false);
 
+  const [restartId, setRestartId] = useState<string | null>(null);
+  const [restartAttempts, setRestartAttempts] = useState<MockAttempt[]>([]);
+  const [loadingRestart, setLoadingRestart] = useState(false);
+
   const [fileKey, setFileKey] = useState(0);
   const [pending, setPending] = useState<MockQuestionInput[] | null>(null);
   const [pendingErrors, setPendingErrors] = useState<{ row: number; message: string }[]>([]);
@@ -65,6 +69,7 @@ export default function MockExamAdminPage() {
     if (!offeringId) {
       setMocks([]);
       setSelectedId(null);
+      setRestartId(null);
       return;
     }
     let active = true;
@@ -102,6 +107,7 @@ export default function MockExamAdminPage() {
     setStreamKey(value && Number(value) <= 10 ? COMMON : "");
     setOfferingId("");
     setSelectedId(null);
+    setRestartId(null);
     clearPending();
   };
 
@@ -109,12 +115,14 @@ export default function MockExamAdminPage() {
     setStreamKey(value);
     setOfferingId("");
     setSelectedId(null);
+    setRestartId(null);
     clearPending();
   };
 
   const chooseSubject = (value: string) => {
     setOfferingId(value);
     setSelectedId(null);
+    setRestartId(null);
     clearPending();
   };
 
@@ -199,10 +207,24 @@ export default function MockExamAdminPage() {
     }
   };
 
-  const restart = async (m: MockExam) => {
-    if (!window.confirm(
-      `Restart "${m.title}" for all students? Anyone in the middle of it will be submitted with the answers they have so far, and they will start a new attempt.`
-    )) return;
+  // Step 1 of Restart: show who is attempting right now.
+  const openRestart = async (m: MockExam) => {
+    setRestartId(m.id);
+    setRestartAttempts([]);
+    setLoadingRestart(true);
+    setError(null);
+    setNotice(null);
+    try {
+      setRestartAttempts(await listMockAttempts(m.id));
+    } catch (e) {
+      setError(msg(e));
+    } finally {
+      setLoadingRestart(false);
+    }
+  };
+
+  // Step 2 of Restart: the admin confirms after seeing the list.
+  const confirmRestart = async (m: MockExam) => {
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -211,8 +233,10 @@ export default function MockExamAdminPage() {
       setNotice(
         n === 0
           ? "Restarted. Students can start a new attempt now."
-          : `Restarted. ${n} open attempt${n === 1 ? "" : "s"} submitted with the answers so far. Students can start a new attempt now.`
+          : `Restarted. ${n} student${n === 1 ? " was" : "s were"} submitted with the answers so far. They can start a new attempt now.`
       );
+      setRestartId(null);
+      setRestartAttempts([]);
       if (selectedId === m.id) setAttempts(await listMockAttempts(m.id));
     } catch (e) {
       setError(msg(e));
@@ -380,42 +404,95 @@ export default function MockExamAdminPage() {
                 <EmptyState title="No mock exams yet" description="Create one above to get started." />
               )}
 
-              {mocks.map((m) => (
-                <Card key={m.id} className={`space-y-3 ${selectedId === m.id ? "border-ink" : ""}`}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="font-display text-base font-bold">{m.title}</p>
-                      <p className="text-sm text-muted">
-                        {m.question_count} question{m.question_count === 1 ? "" : "s"} · {m.duration_minutes} min
-                      </p>
-                      {m.description && <p className="mt-1 text-sm">{m.description}</p>}
-                    </div>
-                    <Badge tone={m.is_published ? "success" : "neutral"}>
-                      {m.is_published ? "Published" : "Hidden"}
-                    </Badge>
-                  </div>
+              {mocks.map((m) => {
+                const restartOpen = restartId === m.id;
+                const attempting = restartAttempts.filter((a) => a.status === "in_progress");
 
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      variant="secondary"
-                      disabled={busy}
-                      onClick={() => {
-                        setSelectedId(selectedId === m.id ? null : m.id);
-                        clearPending();
-                      }}
-                    >
-                      {selectedId === m.id ? "Close" : "Questions and results"}
-                    </Button>
-                    <Button variant="secondary" disabled={busy} onClick={() => togglePublish(m)}>
-                      {m.is_published ? "Unpublish" : "Publish"}
-                    </Button>
-                    <Button variant="secondary" disabled={busy || m.question_count === 0} onClick={() => restart(m)}>
-                      Restart
-                    </Button>
-                    <Button variant="ghost" disabled={busy} onClick={() => remove(m)}>Delete</Button>
-                  </div>
-                </Card>
-              ))}
+                return (
+                  <Card key={m.id} className={`space-y-3 ${selectedId === m.id ? "border-ink" : ""}`}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-display text-base font-bold">{m.title}</p>
+                        <p className="text-sm text-muted">
+                          {m.question_count} question{m.question_count === 1 ? "" : "s"} · {m.duration_minutes} min
+                        </p>
+                        {m.description && <p className="mt-1 text-sm">{m.description}</p>}
+                      </div>
+                      <Badge tone={m.is_published ? "success" : "neutral"}>
+                        {m.is_published ? "Published" : "Hidden"}
+                      </Badge>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        variant="secondary"
+                        disabled={busy}
+                        onClick={() => {
+                          setSelectedId(selectedId === m.id ? null : m.id);
+                          clearPending();
+                        }}
+                      >
+                        {selectedId === m.id ? "Close" : "Questions and results"}
+                      </Button>
+                      <Button variant="secondary" disabled={busy} onClick={() => togglePublish(m)}>
+                        {m.is_published ? "Unpublish" : "Publish"}
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        disabled={busy || m.question_count === 0}
+                        onClick={() => (restartOpen ? setRestartId(null) : openRestart(m))}
+                      >
+                        {restartOpen ? "Cancel restart" : "Restart"}
+                      </Button>
+                      <Button variant="ghost" disabled={busy} onClick={() => remove(m)}>Delete</Button>
+                    </div>
+
+                    {restartOpen && (
+                      <div className="space-y-3 rounded-lg border border-line bg-page p-3">
+                        {loadingRestart && <Spinner label="Checking who is attempting" />}
+
+                        {!loadingRestart && (
+                          <>
+                            {attempting.length === 0 ? (
+                              <p className="text-sm">
+                                Nobody is attempting this exam right now. Restarting lets every student start a new
+                                attempt. Past results stay in the history.
+                              </p>
+                            ) : (
+                              <>
+                                <p className="text-sm font-semibold">
+                                  {attempting.length} student{attempting.length === 1 ? " is" : "s are"} attempting now:
+                                </p>
+                                <ul className="space-y-1 text-sm">
+                                  {attempting.map((a, i) => (
+                                    <li key={`${a.student_id}-${i}`} className="flex justify-between gap-3">
+                                      <span className="font-semibold">{a.student_name}</span>
+                                      <span className="text-muted">{a.answered} of {a.total} answered</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                                <p className="text-xs text-muted">
+                                  Restarting submits their answers so far and gives them a new attempt. Their next
+                                  answer will fail until they reload the page.
+                                </p>
+                              </>
+                            )}
+
+                            <div className="flex flex-wrap gap-2">
+                              <Button disabled={busy} onClick={() => confirmRestart(m)}>
+                                {busy ? "Restarting…" : "Confirm restart"}
+                              </Button>
+                              <Button variant="secondary" disabled={busy} onClick={() => setRestartId(null)}>
+                                Cancel
+                              </Button>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </Card>
+                );
+              })}
             </section>
           )}
 
