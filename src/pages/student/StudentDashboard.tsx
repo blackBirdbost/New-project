@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Award, ClipboardCheck, ClipboardList, TrendingUp, type LucideIcon } from "lucide-react";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
@@ -10,7 +11,7 @@ import { getRecommendations, getSummary, type Recommendation, type Summary } fro
 import { getMyProfile, photoUrl, type MyPlacement, type MyProfile } from "@/modules/profile/profileService";
 import { historyChapter, historyTitle, listHistory, modeInfo, type HistoryRow } from "@/modules/training/trainingService";
 
-// Compact profile card: small avatar, name and one detail line. Neutral colors.
+// Circle photo, with the student's name written horizontally underneath.
 function ProfileCard({ profile, placement }: { profile: MyProfile | null; placement: MyPlacement }) {
   const name = profile?.full_name ?? "Student";
   const initials =
@@ -24,23 +25,36 @@ function ProfileCard({ profile, placement }: { profile: MyProfile | null; placem
   ].filter(Boolean);
 
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-line bg-white p-3">
+    <div className="flex flex-col items-center rounded-2xl border border-line bg-white p-6 text-center">
       {photo ? (
-        <img src={photo} alt="" className="h-12 w-12 shrink-0 rounded-full object-cover" />
+        <img src={photo} alt="" className="h-24 w-24 rounded-full object-cover ring-4 ring-page" />
       ) : (
         <div
           aria-hidden
-          className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-neutral-100 text-sm font-bold text-neutral-700"
+          className="grid h-24 w-24 place-items-center rounded-full bg-ink-tint text-2xl font-bold text-ink ring-4 ring-page"
         >
           {initials}
         </div>
       )}
 
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-text">{name}</p>
-        <p className="truncate text-xs text-muted">
-          {details.length > 0 ? details.join(" · ") : "Profile not complete"}
-        </p>
+      <p className="mt-4 w-full break-words font-display text-xl font-bold text-text">{name}</p>
+      <p className="mt-1 text-sm text-muted">
+        {details.length > 0 ? details.join(" · ") : "Profile not complete"}
+      </p>
+    </div>
+  );
+}
+
+// One stat tile: icon, number and label. Neutral card, one blue accent.
+function StatTile({ label, value, Icon }: { label: string; value: string; Icon: LucideIcon }) {
+  return (
+    <div className="flex flex-col justify-between gap-4 rounded-2xl border border-line bg-white p-4 sm:p-5">
+      <span className="grid h-10 w-10 place-items-center rounded-xl bg-ink-tint text-ink">
+        <Icon size={20} aria-hidden />
+      </span>
+      <div>
+        <p className="font-display text-3xl font-bold text-text">{value}</p>
+        <p className="mt-1 text-sm text-muted">{label}</p>
       </div>
     </div>
   );
@@ -70,15 +84,20 @@ export default function StudentDashboard() {
   }, []);
 
   const o = summary?.overall;
-  const cards = [
-    { label: "Practice sessions", value: o ? String(o.training_sessions) : "—" },
-    { label: "Examinations completed", value: o ? String(o.exams_completed) : "—" },
-    { label: "Average exam score", value: o?.exam_average != null ? `${Math.round(o.exam_average)}%` : "—" },
-    { label: "Certificates", value: o ? String(o.certificates) : "—" },
+
+  const tiles = [
+    { label: "Practice sessions", value: o ? String(o.training_sessions) : "—", Icon: ClipboardList },
+    { label: "Examinations completed", value: o ? String(o.exams_completed) : "—", Icon: ClipboardCheck },
+    {
+      label: "Average exam score",
+      value: o?.exam_average != null ? `${Math.round(o.exam_average)}%` : "—",
+      Icon: TrendingUp,
+    },
+    { label: "Certificates", value: o ? String(o.certificates) : "—", Icon: Award },
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6">
       <h1 className="text-2xl font-bold">Dashboard</h1>
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-bad">{error}</p>}
 
@@ -86,12 +105,9 @@ export default function StudentDashboard() {
 
       <MessageFromAdmin />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {cards.map((c) => (
-          <Card key={c.label}>
-            <p className="text-sm text-muted">{c.label}</p>
-            <p className="mt-1 font-display text-3xl font-bold">{c.value}</p>
-          </Card>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        {tiles.map((t) => (
+          <StatTile key={t.label} label={t.label} value={t.value} Icon={t.Icon} />
         ))}
       </div>
 
@@ -117,8 +133,12 @@ export default function StudentDashboard() {
         {recent.map((h) => (
           <Card key={h.id} className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="truncate font-semibold">{historyTitle(h)}{historyChapter(h) ? ` · ${historyChapter(h)}` : ""}</p>
-              <p className="text-sm text-muted">{modeInfo[h.mode].label} · {h.completed_at ? new Date(h.completed_at).toLocaleDateString() : ""}</p>
+              <p className="truncate font-semibold">
+                {historyTitle(h)}{historyChapter(h) ? ` · ${historyChapter(h)}` : ""}
+              </p>
+              <p className="text-sm text-muted">
+                {modeInfo[h.mode].label} · {h.completed_at ? new Date(h.completed_at).toLocaleDateString() : ""}
+              </p>
             </div>
             <Badge tone={h.percentage >= 50 ? "success" : "danger"}>{Math.round(h.percentage)}%</Badge>
           </Card>
