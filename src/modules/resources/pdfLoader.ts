@@ -13,6 +13,19 @@ export interface PdfRef {
 export type Progress = (percent: number | null, loaded: number) => void;
 export interface ProgressState { percent: number | null; loaded: number }
 
+const DBBYTE_BASE = "https://cdn.dbbyte.com/e2192714/smart-exam-training/";
+
+// The public link for a book. Uses the stored link if there is one; otherwise builds it
+// from the file path for DBByte books, so old saved lists still work.
+export function linkOf(m: PdfRef): string | null {
+  if (m.external_url) return m.external_url;
+  if (m.file_path.startsWith("dbbyte:")) return DBBYTE_BASE + m.file_path.slice(7);
+  return null;
+}
+
+const LINKED_NOTE =
+  "This book is hosted outside the app. Use Read or Download to open it. Offline save and preview are not available for it.";
+
 const inFlight = new Map<string, Promise<Blob>>();
 const listeners = new Map<string, Set<Progress>>();
 const latest = new Map<string, ProgressState>();
@@ -22,7 +35,6 @@ function emit(key: string, percent: number | null, loaded: number) {
   listeners.get(key)?.forEach((cb) => cb(percent, loaded));
 }
 
-// Subscribe to a file's download progress. Gets the current state straight away.
 export function watchProgress(key: string, cb: Progress): () => void {
   let set = listeners.get(key);
   if (!set) {
@@ -71,9 +83,8 @@ async function loadInner(m: PdfRef): Promise<Blob> {
   return job;
 }
 
-// Loads the file (from the phone, or from the server and saved). Any progress callback
-// receives the same updates as every other screen showing this file.
 export async function loadPdf(m: PdfRef, onProgress?: Progress): Promise<Blob> {
+  if (linkOf(m)) throw new Error(LINKED_NOTE);
   const off = onProgress ? watchProgress(m.file_path, onProgress) : null;
   try {
     return await loadInner(m);
@@ -89,10 +100,12 @@ export async function loadOfflinePdf(m: PdfRef): Promise<Blob> {
 }
 
 export async function isSavedOffline(m: PdfRef): Promise<boolean> {
+  if (linkOf(m)) return false;
   return hasCachedPdf(m.file_path).catch(() => false);
 }
 
 export async function prefetchPdf(m: PdfRef): Promise<boolean> {
+  if (linkOf(m)) return false;
   try {
     await loadPdf(m);
   } catch {
@@ -110,6 +123,11 @@ export async function removeOfflineCopy(m: PdfRef): Promise<void> {
 }
 
 export async function openPdf(m: PdfRef, onProgress?: Progress): Promise<void> {
+  const link = linkOf(m);
+  if (link) {
+    window.open(link, "_blank", "noopener");
+    return;
+  }
   const tab = window.open("", "_blank");
   try {
     const blob = await loadPdf(m, onProgress);
@@ -124,6 +142,11 @@ export async function openPdf(m: PdfRef, onProgress?: Progress): Promise<void> {
 }
 
 export async function downloadPdf(m: PdfRef, onProgress?: Progress): Promise<void> {
+  const link = linkOf(m);
+  if (link) {
+    window.open(link, "_blank", "noopener");
+    return;
+  }
   const blob = await loadPdf(m, onProgress);
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
