@@ -14,16 +14,20 @@ const css = `
 `;
 
 export default function AnimatedSlogan({ text, highlight }: { text: string; highlight: string }) {
-  const parts = text.split(highlight);
+  const i = highlight ? text.toLowerCase().indexOf(highlight.toLowerCase()) : -1;
+  const before = i === -1 ? text : text.slice(0, i);
+  const match = i === -1 ? "" : text.slice(i, i + highlight.length);
+  const after = i === -1 ? "" : text.slice(i + highlight.length);
+
   return (
     <>
       <style>{css}</style>
       <div className="pb-frame">
         <div className="rounded-2xl bg-white px-5 py-6 text-center sm:px-8">
           <p className="font-display text-xl font-extrabold uppercase leading-snug text-text sm:text-2xl">
-            “{parts[0]}
-            <span className="pb-hl">{highlight}</span>
-            {parts.slice(1).join(highlight)}”
+            &ldquo;{before}
+            {match && <span className="pb-hl">{match}</span>}
+            {after}&rdquo;
           </p>
         </div>
       </div>
