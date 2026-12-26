@@ -4,6 +4,8 @@ import AuthShell from "./AuthShell";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import Field, { inputClass } from "@/components/ui/Field";
+import CurvedWelcome from "@/components/public/CurvedWelcome";
+import FounderCard from "@/components/public/FounderCard";
 import { supabase } from "@/integrations/supabase/client";
 import { emptyForm, normalizePhone, validateRegistration, type FormErrors, type RegisterForm } from "@/modules/authentication/validation";
 
@@ -62,62 +64,85 @@ export default function Register() {
   if (checkEmail) {
     return (
       <AuthShell title="Check your email" intro="We sent you a confirmation link.">
-        <EmptyState title="Confirm your email" description="Open the link in the email, then log in. An administrator must approve your account before you can use the platform." action={<Button to="/login">Go to log in</Button>} />
+        <EmptyState
+          title="Confirm your email"
+          description="Open the link in the email, then log in. An administrator must approve your account before you can use the platform."
+          action={<Button to="/login">Go to log in</Button>}
+        />
       </AuthShell>
     );
   }
 
   return (
-    <AuthShell title="Create your account" intro="An administrator must approve your registration before you can log in.">
-      <form className="space-y-4" onSubmit={submit} noValidate>
-        <Field label="Full name" error={errors.fullName}>
-          <input value={form.fullName} onChange={set("fullName")} autoComplete="name" className={inputClass} />
-        </Field>
-        <Field label="Email" error={errors.email}>
-          <input type="email" value={form.email} onChange={set("email")} autoComplete="email" className={inputClass} />
-        </Field>
-        <Field label="Phone number" error={errors.phone}>
-          <input type="tel" value={form.phone} onChange={set("phone")} autoComplete="tel" className={inputClass} />
-        </Field>
-        <Field label="Gender" error={errors.gender}>
-          <select value={form.gender} onChange={set("gender")} className={inputClass}>
-            <option value="">Select</option>
-            <option value="male">Male</option>
-            <option value="female">Female</option>
-          </select>
-        </Field>
-        <Field label="Student ID" error={errors.studentId}>
-          <input value={form.studentId} onChange={set("studentId")} className={inputClass} />
-        </Field>
-        <Field label="School name" error={errors.schoolName}>
-          <input value={form.schoolName} onChange={set("schoolName")} className={inputClass} />
-        </Field>
-        <Field label="Current grade" error={errors.grade}>
-          <select value={form.grade} onChange={set("grade")} className={inputClass}>
-            <option value="">Select</option>
-            {[9, 10, 11, 12].map((g) => <option key={g} value={g}>Grade {g}</option>)}
-          </select>
-        </Field>
-        {needsStream && (
-          <Field label="Stream" error={errors.stream}>
-            <select value={form.stream} onChange={set("stream")} className={inputClass}>
+    <div className="space-y-2 pb-10">
+      <CurvedWelcome />
+
+      <AuthShell title="Create your account" intro="An administrator must approve your registration before you can log in.">
+        <form className="space-y-4" onSubmit={submit} noValidate>
+          <Field label="Full name" error={errors.fullName}>
+            <input value={form.fullName} onChange={set("fullName")} autoComplete="name" className={inputClass} />
+          </Field>
+          <Field label="Email" error={errors.email}>
+            <input type="email" value={form.email} onChange={set("email")} autoComplete="email" className={inputClass} />
+          </Field>
+          <Field label="Phone number" error={errors.phone}>
+            <input type="tel" value={form.phone} onChange={set("phone")} autoComplete="tel" className={inputClass} />
+          </Field>
+          <Field label="Gender" error={errors.gender}>
+            <select value={form.gender} onChange={set("gender")} className={inputClass}>
               <option value="">Select</option>
-              <option value="social_science">Social Science</option>
-              <option value="natural_science">Natural Science</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
             </select>
           </Field>
-        )}
-        <Field label="Password" error={errors.password}>
-          <input type="password" value={form.password} onChange={set("password")} autoComplete="new-password" className={inputClass} />
-        </Field>
-        <Field label="Confirm password" error={errors.confirmPassword}>
-          <input type="password" value={form.confirmPassword} onChange={set("confirmPassword")} autoComplete="new-password" className={inputClass} />
-        </Field>
+          <Field label="Student ID" error={errors.studentId}>
+            <input value={form.studentId} onChange={set("studentId")} className={inputClass} />
+          </Field>
+          <Field label="School name" error={errors.schoolName}>
+            <input value={form.schoolName} onChange={set("schoolName")} className={inputClass} />
+          </Field>
+          <Field label="Current grade" error={errors.grade}>
+            <select value={form.grade} onChange={set("grade")} className={inputClass}>
+              <option value="">Select</option>
+              {[9, 10, 11, 12].map((g) => (
+                <option key={g} value={g}>Grade {g}</option>
+              ))}
+            </select>
+          </Field>
+          {needsStream && (
+            <Field label="Stream" error={errors.stream}>
+              <select value={form.stream} onChange={set("stream")} className={inputClass}>
+                <option value="">Select</option>
+                <option value="social_science">Social Science</option>
+                <option value="natural_science">Natural Science</option>
+              </select>
+            </Field>
+          )}
+          <Field label="Password" error={errors.password}>
+            <input type="password" value={form.password} onChange={set("password")} autoComplete="new-password" className={inputClass} />
+          </Field>
+          <Field label="Confirm password" error={errors.confirmPassword}>
+            <input type="password" value={form.confirmPassword} onChange={set("confirmPassword")} autoComplete="new-password" className={inputClass} />
+          </Field>
 
-        {serverError && <p role="alert" className="text-sm text-bad">{serverError}</p>}
-        <Button type="submit" className="w-full" disabled={submitting}>{submitting ? "Creating account" : "Register"}</Button>
-        <p className="text-sm text-muted">Already registered? <Link to="/login" className="font-semibold text-ink">Log in</Link></p>
-      </form>
-    </AuthShell>
+          {serverError && <p role="alert" className="text-sm text-bad">{serverError}</p>}
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full rounded-md bg-[#0F5132] px-4 py-3 font-semibold text-white transition hover:bg-[#0B3D26] disabled:opacity-60"
+          >
+            {submitting ? "Creating account…" : "Create account"}
+          </button>
+
+          <p className="text-center text-sm text-muted">
+            Already registered?{" "}
+            <Link to="/login" className="font-semibold text-[#0F5132] hover:underline">Log in</Link>
+          </p>
+        </form>
+      </AuthShell>
+
+      <FounderCard />
+    </div>
   );
-      }
+}
