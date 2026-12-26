@@ -23,7 +23,10 @@ export default function Login() {
     e.preventDefault();
     setError(null);
     setSubmitting(true);
-    const { error: err } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+    const { error: err } = await supabase.auth.signInWithPassword({
+      email: email.trim().toLowerCase(),
+      password,
+    });
     setSubmitting(false);
     if (err) setError("Incorrect email or password.");
   };
@@ -35,16 +38,33 @@ export default function Login() {
       </div>
       <form className="space-y-4" onSubmit={submit} noValidate>
         <Field label="Email">
-          <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
+          <input
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className={inputClass}
+          />
         </Field>
         <Field label="Password">
-          <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={inputClass} />
+          <input
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className={inputClass}
+          />
         </Field>
         {error && <p role="alert" className="text-sm text-bad">{error}</p>}
         <Button type="submit" className="w-full" disabled={submitting || !email || !password}>
-          {submitting ? "Logging in" : "Log in"}
+          {submitting ? "Logging in…" : "Sign in"}
         </Button>
-        <p className="text-sm text-muted">No account yet? <Link to="/register" className="font-semibold text-ink">Register</Link></p>
+        <p className="text-center text-sm text-muted">
+          No account yet?{" "}
+          <Link to="/register" className="font-semibold text-[#0F5132] hover:underline">
+            Sign up
+          </Link>
+        </p>
       </form>
     </AuthShell>
   );
