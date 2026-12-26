@@ -10,7 +10,7 @@ import {
 } from "@/modules/resources/materialService";
 import {
   downloadPdf, isSavedOffline, openOfflinePdf, openPdf, prefetchPdf, pruneOffline,
-  removeOfflineCopy, saveOffline, type PdfRef, type Progress,
+  removeOfflineCopy, saveOffline, watchProgress, type PdfRef, type Progress, type ProgressState,
 } from "@/modules/resources/pdfLoader";
 import { firstPageImage } from "@/modules/resources/pdfPreview";
 
@@ -52,8 +52,6 @@ type Action = "read" | "readOffline" | "download" | "save";
 interface BusyState {
   id: string;
   action: Action;
-  percent: number | null;
-  loaded: number;
 }
 
 const busyLabel: Record<Action, string> = {
@@ -100,7 +98,26 @@ function ProgressRing({ percent }: { percent: number | null }) {
   );
 }
 
-// First-page picture. If it fails, the reason is shown in small text.
+// Live ring for one file. It follows the shared download, so Save offline shows real progress.
+function LiveRing({ file, label }: { file: PdfRef; label: string }) {
+  const [s, setS] = useState<ProgressState>({ percent: 0, loaded: 0 });
+
+  useEffect(() => watchProgress(file.file_path, (percent, loaded) => setS({ percent, loaded })), [file.file_path]);
+
+  return (
+    <div className="flex items-center gap-4 rounded-lg bg-white p-3">
+      <ProgressRing percent={s.percent} />
+      <div className="min-w-0 text-sm">
+        <p className="font-semibold text-text">{label}</p>
+        <p className="text-muted">
+          {formatSize(s.loaded)}
+          {file.file_size_bytes ? ` of ${formatSize(file.file_size_bytes)}` : ""}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 function FirstPagePreview({ file }: { file: PdfRef }) {
   const [src, setSrc] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -263,9 +280,9 @@ export default function StudentResourcesPage() {
   const run = async (m: StudentMaterial, action: Action, task: (onProgress: Progress) => Promise<void>) => {
     setError(null);
     setNotice(null);
-    setBusy({ id: m.id, action, percent: 0, loaded: 0 });
+    setBusy({ id: m.id, action });
     try {
-      await task((percent, loaded) => setBusy({ id: m.id, action, percent, loaded }));
+      await task(() => {});
       if (action === "download") setNotice(`${m.file_name} was saved to your Downloads.`);
       if (action === "save") setNotice(`${m.title} is saved on this phone. You can read it without internet.`);
     } catch (e) {
@@ -290,8 +307,13 @@ export default function StudentResourcesPage() {
   };
 
   const renderFile = (m: StudentMaterial) => {
-    const isMine = busy?.id === m.id;
+    const isBusy = busy?.id === m.id;
     const isSaved = !!saved[m.file_path];
+    const showRing = prefetchingId === m.id || (isBusy && busy?.action !== "readOffline");
+    const ringLabel =
+      isBusy && busy?.action === "download" ? "Downloading…" :
+      isBusy && busy?.action === "read" ? "Opening…" :
+      "Saving for offline…";
 
     return (
       <div key={m.id} className="space-y-3 rounded-xl border border-line bg-page p-3">
@@ -303,26 +325,14 @@ export default function StudentResourcesPage() {
             {m.file_name} · {formatSize(m.file_size_bytes)}
           </p>
           <p className={`mt-1 text-xs font-semibold ${isSaved ? "text-ok" : "text-muted"}`}>
-            {isSaved
-              ? "Saved on this phone"
-              : prefetchingId === m.id
-                ? "Saving for offline…"
-                : "Not saved on this phone yet"}
+            {isSaved ? "Saved on this phone" : prefetchingId === m.id ? "Saving for offline…" : "Not saved on this phone yet"}
           </p>
           {!m.can_read && <p className="mt-1 text-xs font-semibold text-muted">Download to read this file</p>}
         </div>
 
-        {isMine && busy && (
-          <div className="flex items-center gap-4 rounded-lg bg-white p-3">
-            <ProgressRing percent={busy.percent} />
-            <div className="min-w-0 text-sm">
-              <p className="font-semibold text-text">{busyLabel[busy.action]}</p>
-              <p className="text-muted">
-                {formatSize(busy.loaded)}
-                {m.file_size_bytes ? ` of ${formatSize(m.file_size_bytes)}` : ""}
-              </p>
-            </div>
-          </div>
+        {showRing && <LiveRing file={m} label={ringLabel} />}
+        {isBusy && busy?.action === "readOffline" && (
+          <p className="text-sm font-semibold text-text">{busyLabel.readOffline}</p>
         )}
 
         <div className="flex flex-wrap gap-2">
