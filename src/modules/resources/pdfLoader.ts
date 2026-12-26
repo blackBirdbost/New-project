@@ -11,26 +11,45 @@ export interface PdfRef {
 }
 
 export type Progress = (percent: number | null, loaded: number) => void;
+export interface ProgressState { percent: number | null; loaded: number }
 
 const inFlight = new Map<string, Promise<Blob>>();
+const listeners = new Map<string, Set<Progress>>();
+const latest = new Map<string, ProgressState>();
 
-const LINKED_NOTE =
-  "This book is hosted outside the app. Use Read or Download to open it. Offline save and preview are not available for it.";
+function emit(key: string, percent: number | null, loaded: number) {
+  latest.set(key, { percent, loaded });
+  listeners.get(key)?.forEach((cb) => cb(percent, loaded));
+}
 
-// Returns the file from the phone if saved. Otherwise loads it through /api/pdf and saves it.
-export async function loadPdf(m: PdfRef, onProgress?: Progress): Promise<Blob> {
-  if (m.external_url) throw new Error(LINKED_NOTE);
+// Subscribe to a file's download progress. Gets the current state straight away.
+export function watchProgress(key: string, cb: Progress): () => void {
+  let set = listeners.get(key);
+  if (!set) {
+    set = new Set();
+    listeners.set(key, set);
+  }
+  set.add(cb);
+  const now = latest.get(key);
+  if (now) cb(now.percent, now.loaded);
+  return () => {
+    set!.delete(cb);
+    if (set!.size === 0) listeners.delete(key);
+  };
+}
 
+async function loadInner(m: PdfRef): Promise<Blob> {
   const cached = await getCachedPdf(m.file_path).catch(() => null);
   if (cached) {
-    onProgress?.(100, cached.size);
+    emit(m.file_path, 100, cached.size);
     return cached.blob;
   }
 
   const running = inFlight.get(m.file_path);
   if (running) return running;
 
-  const job = fetchMaterialBlob(m.file_path, m.file_size_bytes, onProgress)
+  emit(m.file_path, 0, 0);
+  const job = fetchMaterialBlob(m.file_path, m.file_size_bytes, (p, l) => emit(m.file_path, p, l))
     .then(async (blob) => {
       try {
         await requestPersistence();
@@ -42,7 +61,7 @@ export async function loadPdf(m: PdfRef, onProgress?: Progress): Promise<Blob> {
           blob,
         });
       } catch {
-        // Saving offline failed, but the file still opens now.
+        // Saving failed, but the file still opens now.
       }
       return blob;
     })
@@ -52,6 +71,17 @@ export async function loadPdf(m: PdfRef, onProgress?: Progress): Promise<Blob> {
   return job;
 }
 
+// Loads the file (from the phone, or from the server and saved). Any progress callback
+// receives the same updates as every other screen showing this file.
+export async function loadPdf(m: PdfRef, onProgress?: Progress): Promise<Blob> {
+  const off = onProgress ? watchProgress(m.file_path, onProgress) : null;
+  try {
+    return await loadInner(m);
+  } finally {
+    off?.();
+  }
+}
+
 export async function loadOfflinePdf(m: PdfRef): Promise<Blob> {
   const cached = await getCachedPdf(m.file_path);
   if (!cached) throw new Error("This file is not saved on this phone. Tap Save offline first.");
@@ -59,12 +89,10 @@ export async function loadOfflinePdf(m: PdfRef): Promise<Blob> {
 }
 
 export async function isSavedOffline(m: PdfRef): Promise<boolean> {
-  if (m.external_url) return false;
   return hasCachedPdf(m.file_path).catch(() => false);
 }
 
 export async function prefetchPdf(m: PdfRef): Promise<boolean> {
-  if (m.external_url) return false;
   try {
     await loadPdf(m);
   } catch {
@@ -81,12 +109,7 @@ export async function removeOfflineCopy(m: PdfRef): Promise<void> {
   await deleteCachedPdf(m.file_path);
 }
 
-// Read: linked books open straight from their own site. Other books open from the app's copy.
 export async function openPdf(m: PdfRef, onProgress?: Progress): Promise<void> {
-  if (m.external_url) {
-    window.open(m.external_url, "_blank", "noopener");
-    return;
-  }
   const tab = window.open("", "_blank");
   try {
     const blob = await loadPdf(m, onProgress);
@@ -100,12 +123,7 @@ export async function openPdf(m: PdfRef, onProgress?: Progress): Promise<void> {
   }
 }
 
-// Download: linked books open on their own site, where the student can save them.
 export async function downloadPdf(m: PdfRef, onProgress?: Progress): Promise<void> {
-  if (m.external_url) {
-    window.open(m.external_url, "_blank", "noopener");
-    return;
-  }
   const blob = await loadPdf(m, onProgress);
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
