@@ -24,15 +24,19 @@ export function subjectIcon(label: string): LucideIcon {
   return icons[label.split(" (")[0]] ?? BookOpen;
 }
 
-const base = "inline-flex items-center justify-center gap-2 rounded-md px-5 py-3 font-semibold transition";
+const base = "inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 font-semibold transition";
 
 export function PrimaryLink({ to, children }: { to: string; children: ReactNode }) {
-  return <Link to={to} className={`${base} bg-[#D71920] text-white hover:bg-[#B5151B]`}>{children}</Link>;
+  return (
+    <Link to={to} className={`${base} bg-[#0F5132] text-white hover:bg-[#0B3D26]`}>
+      {children}
+    </Link>
+  );
 }
 
 export function OutlineLink({ to, children }: { to: string; children: ReactNode }) {
   return (
-    <Link to={to} className={`${base} border-2 border-[#111114] bg-white text-[#111114] hover:bg-zinc-50`}>
+    <Link to={to} className={`${base} border border-zinc-300 bg-white text-[#111114] hover:bg-zinc-50`}>
       {children}
     </Link>
   );
