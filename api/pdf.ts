@@ -1,3 +1,4 @@
+import { Readable } from "node:stream";
 
 const SUPABASE_URL =
   process.env.VITE_SUPABASE_URL ??
@@ -150,25 +151,43 @@ export default async function handler(req: any, res: any) {
       return;
     }
 
-    const contentType = upstream.headers.get("content-type") ?? "";
+    // Some CDNs send generic or odd content types for PDFs, so accept any
+    // type when the path itself ends in .pdf.
+    const contentType = (upstream.headers.get("content-type") ?? "").toLowerCase();
+    const looksLikePdfType =
+      contentType.includes("pdf") ||
+      contentType.includes("octet-stream") ||
+      contentType.includes("binary");
 
-    if (
-      !contentType.includes("application/pdf") &&
-      !contentType.includes("application/octet-stream")
-    ) {
+    if (!looksLikePdfType && !path.toLowerCase().endsWith(".pdf")) {
       sendError(res, 415, "The requested file is not a supported PDF.");
       return;
     }
 
-    const body = Buffer.from(await upstream.arrayBuffer());
-
     res.setHeader("Content-Type", "application/pdf");
-    res.setHeader("Content-Length", String(body.length));
+    const length = upstream.headers.get("content-length");
+    if (length) res.setHeader("Content-Length", length);
     res.setHeader("Content-Disposition", "inline");
     res.setHeader("Cache-Control", "private, no-store");
-    res.status(200).send(body);
+    res.status(200);
+
+    // Send the file as it arrives instead of waiting for the whole file.
+    if (upstream.body) {
+      const stream = Readable.fromWeb(upstream.body as any);
+      stream.on("error", (err) => {
+        console.error("PDF stream error:", err);
+        res.destroy(err);
+      });
+      stream.pipe(res);
+    } else {
+      res.end(Buffer.from(await upstream.arrayBuffer()));
+    }
   } catch (error) {
     console.error("PDF delivery error:", error);
-    sendError(res, 500, "Unable to open this PDF. Please try again.");
+    if (!res.headersSent) {
+      sendError(res, 500, "Unable to open this PDF. Please try again.");
+    } else {
+      res.destroy();
+    }
   }
 }
