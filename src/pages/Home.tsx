@@ -3,6 +3,7 @@ import { ArrowRight, FileText, LineChart, Timer } from "lucide-react";
 import { Chip, OutlineLink, PrimaryLink, subjectIcon } from "@/components/public/PublicParts";
 import BrandCircle from "@/components/public/BrandCircle";
 import AnimatedSlogan from "@/components/public/AnimatedSlogan";
+import QuoteBanner from "@/components/public/QuoteBanner";
 import { site } from "@/config/site";
 import { buildTracks, getPublicCatalog, type Track } from "@/modules/catalog/catalogService";
 import { getSiteText } from "@/modules/site/siteService";
@@ -60,9 +61,7 @@ export default function Home() {
 
       <section className="mt-12 flex flex-col items-center px-4">
         <BrandCircle size={288} />
-        <div className="-mt-6 w-72 rounded-md bg-[#D71920] py-4 text-center font-display text-2xl font-extrabold uppercase text-white shadow-[4px_4px_0_#111114] sm:w-80">
-          Barachuu caala hubachuu
-        </div>
+        <QuoteBanner />
       </section>
 
       <section className="mx-auto mt-12 grid max-w-4xl gap-3 px-4 sm:grid-cols-3">
@@ -96,7 +95,7 @@ export default function Home() {
                   href={`/streams?track=${t.key}`}
                   className="flex flex-col overflow-hidden rounded-xl border-2 border-[#111114] bg-white shadow-[4px_4px_0_#111114] transition hover:-translate-y-0.5"
                 >
-                  <div className={`px-5 py-4 ${featured ? "bg-[#D71920] text-white" : ""}`}>
+                  <div className={`px-5 py-4 ${featured ? "bg-[#111114] text-white" : ""}`}>
                     <p className="font-display text-xl font-bold">{t.title}</p>
                     <span
                       className={`mt-2 inline-block rounded px-2 py-0.5 text-xs font-bold ${
