@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, BadgeCheck, FileText, LineChart, Timer } from "lucide-react";
+import { ArrowRight, FileText, LineChart, Timer } from "lucide-react";
 import { Chip, OutlineLink, PrimaryLink, subjectIcon } from "@/components/public/PublicParts";
+import BrandCircle from "@/components/public/BrandCircle";
+import AnimatedSlogan from "@/components/public/AnimatedSlogan";
 import { site } from "@/config/site";
 import { buildTracks, getPublicCatalog, type Track } from "@/modules/catalog/catalogService";
 import { getSiteText } from "@/modules/site/siteService";
@@ -17,17 +19,6 @@ const pills = [
   { icon: Timer, label: "Timed Exams" },
   { icon: LineChart, label: "Performance Analytics" },
 ];
-
-// Splits the slogan so the highlighted phrase can be shown in red.
-function highlightParts(text: string, phrase: string) {
-  const i = phrase ? text.toLowerCase().indexOf(phrase.toLowerCase()) : -1;
-  if (i === -1) return { before: text, match: "", after: "" };
-  return {
-    before: text.slice(0, i),
-    match: text.slice(i, i + phrase.length),
-    after: text.slice(i + phrase.length),
-  };
-}
 
 export default function Home() {
   const [tracks, setTracks] = useState<Track[] | null>(null);
@@ -52,16 +43,10 @@ export default function Home() {
       .catch((e: unknown) => setError(e instanceof Error ? e.message : "Could not load subjects."));
   }, []);
 
-  const { before, match, after } = highlightParts(slogan, highlight);
-
   return (
     <div className="pb-16">
       <section className="mx-auto max-w-4xl px-4 pt-14 text-center">
-        <h1 className="font-display text-4xl font-extrabold uppercase leading-tight sm:text-5xl">
-          &ldquo;{before}
-          {match && <span className="text-[#D71920]">{match}</span>}
-          {after}&rdquo;
-        </h1>
+        <AnimatedSlogan text={slogan} highlight={highlight} />
         <p className="mt-5 inline-block rounded-full border border-zinc-300 bg-white px-4 py-1.5 text-sm">
           {site.tagline}
         </p>
@@ -73,22 +58,10 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="mt-12 flex justify-center px-4">
-        <div className="flex w-72 flex-col items-center sm:w-80">
-          <div className="relative grid h-72 w-72 place-items-center rounded-full bg-[#111114] sm:h-80 sm:w-80">
-            <div className="absolute inset-3 rounded-full border-[14px] border-[#D71920]" />
-            <div className="grid h-[72%] w-[72%] place-items-center rounded-full bg-white text-center">
-              <div>
-                <BadgeCheck className="mx-auto h-10 w-10" aria-hidden />
-                <p className="mt-2 font-display text-3xl font-extrabold leading-tight">
-                  Smart Exam<br />Training
-                </p>
-              </div>
-            </div>
-          </div>
-          <div className="-mt-6 w-full rounded-md bg-[#D71920] py-4 text-center font-display text-2xl font-extrabold uppercase text-white shadow-[4px_4px_0_#111114]">
-            Barachuu caala hubachuu
-          </div>
+      <section className="mt-12 flex flex-col items-center px-4">
+        <BrandCircle size={288} />
+        <div className="-mt-6 w-72 rounded-md bg-[#D71920] py-4 text-center font-display text-2xl font-extrabold uppercase text-white shadow-[4px_4px_0_#111114] sm:w-80">
+          Barachuu caala hubachuu
         </div>
       </section>
 
