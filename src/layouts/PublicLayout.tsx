@@ -26,11 +26,13 @@ export default function PublicLayout() {
       <footer className="border-t-2 border-[#111114] bg-white">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 text-sm text-zinc-600 sm:flex-row sm:items-center sm:justify-between">
           <span>© {new Date().getFullYear()} Aroon Academy. All rights reserved.</span>
-          <nav className="flex flex-wrap gap-4">
+          <nav className="flex flex-wrap items-center gap-4">
             <Link to="/verify" className="hover:text-[#111114]">Verify a Certificate</Link>
             <Link to="/about#contact" className="hover:text-[#111114]">Contact</Link>
             <Link to="/login" className="hover:text-[#111114]">Log in</Link>
-            <Link to="/register" className="hover:text-[#111114]">Register</Link>
+            <Link to="/register" className="rounded-md bg-[#0F5132] px-4 py-2 font-semibold text-white hover:bg-[#0B3D26]">
+              Register
+            </Link>
           </nav>
         </div>
       </footer>
