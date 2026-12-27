@@ -3,12 +3,15 @@ import { Link, useNavigate } from "react-router-dom";
 import AuthShell from "./AuthShell";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
-import Field, { inputClass } from "@/components/ui/Field";
+import Field from "@/components/ui/Field";
 import CurvedWelcome from "@/components/public/CurvedWelcome";
 import FounderCard from "@/components/public/FounderCard";
 import FormFrame from "@/components/public/FormFrame";
 import { supabase } from "@/integrations/supabase/client";
 import { emptyForm, normalizePhone, validateRegistration, type FormErrors, type RegisterForm } from "@/modules/authentication/validation";
+
+const formInput =
+  "w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 shadow-sm outline-none transition focus:border-[#059669] focus:ring-4 focus:ring-emerald-500/20";
 
 export default function Register() {
   const navigate = useNavigate();
@@ -75,36 +78,36 @@ export default function Register() {
   }
 
   return (
-    <div className="space-y-2 pb-10">
+    <div className="space-y-2 bg-[#f8fafc] pb-10">
       <CurvedWelcome />
 
       <FormFrame>
         <AuthShell title="Create your account" intro="An administrator must approve your registration before you can log in.">
           <form className="space-y-4" onSubmit={submit} noValidate>
             <Field label="Full name" error={errors.fullName}>
-              <input value={form.fullName} onChange={set("fullName")} autoComplete="name" className={inputClass} />
+              <input value={form.fullName} onChange={set("fullName")} autoComplete="name" className={formInput} />
             </Field>
             <Field label="Email" error={errors.email}>
-              <input type="email" value={form.email} onChange={set("email")} autoComplete="email" className={inputClass} />
+              <input type="email" value={form.email} onChange={set("email")} autoComplete="email" className={formInput} />
             </Field>
             <Field label="Phone number" error={errors.phone}>
-              <input type="tel" value={form.phone} onChange={set("phone")} autoComplete="tel" className={inputClass} />
+              <input type="tel" value={form.phone} onChange={set("phone")} autoComplete="tel" className={formInput} />
             </Field>
             <Field label="Gender" error={errors.gender}>
-              <select value={form.gender} onChange={set("gender")} className={inputClass}>
+              <select value={form.gender} onChange={set("gender")} className={formInput}>
                 <option value="">Select</option>
                 <option value="male">Male</option>
                 <option value="female">Female</option>
               </select>
             </Field>
             <Field label="Student ID" error={errors.studentId}>
-              <input value={form.studentId} onChange={set("studentId")} className={inputClass} />
+              <input value={form.studentId} onChange={set("studentId")} className={formInput} />
             </Field>
             <Field label="School name" error={errors.schoolName}>
-              <input value={form.schoolName} onChange={set("schoolName")} className={inputClass} />
+              <input value={form.schoolName} onChange={set("schoolName")} className={formInput} />
             </Field>
             <Field label="Current grade" error={errors.grade}>
-              <select value={form.grade} onChange={set("grade")} className={inputClass}>
+              <select value={form.grade} onChange={set("grade")} className={formInput}>
                 <option value="">Select</option>
                 {[9, 10, 11, 12].map((g) => (
                   <option key={g} value={g}>Grade {g}</option>
@@ -113,7 +116,7 @@ export default function Register() {
             </Field>
             {needsStream && (
               <Field label="Stream" error={errors.stream}>
-                <select value={form.stream} onChange={set("stream")} className={inputClass}>
+                <select value={form.stream} onChange={set("stream")} className={formInput}>
                   <option value="">Select</option>
                   <option value="social_science">Social Science</option>
                   <option value="natural_science">Natural Science</option>
@@ -121,10 +124,10 @@ export default function Register() {
               </Field>
             )}
             <Field label="Password" error={errors.password}>
-              <input type="password" value={form.password} onChange={set("password")} autoComplete="new-password" className={inputClass} />
+              <input type="password" value={form.password} onChange={set("password")} autoComplete="new-password" className={formInput} />
             </Field>
             <Field label="Confirm password" error={errors.confirmPassword}>
-              <input type="password" value={form.confirmPassword} onChange={set("confirmPassword")} autoComplete="new-password" className={inputClass} />
+              <input type="password" value={form.confirmPassword} onChange={set("confirmPassword")} autoComplete="new-password" className={formInput} />
             </Field>
 
             {serverError && <p role="alert" className="text-sm text-bad">{serverError}</p>}
@@ -132,14 +135,14 @@ export default function Register() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-md bg-[#0F5132] px-4 py-3 font-semibold text-white transition hover:bg-[#0B3D26] disabled:opacity-60"
+              className="w-full rounded-xl bg-[#064e3b] px-4 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-[#059669] disabled:opacity-60"
             >
               {submitting ? "Creating account…" : "Create account"}
             </button>
 
-            <p className="text-center text-sm text-muted">
+            <p className="text-center text-sm text-slate-500">
               Already registered?{" "}
-              <Link to="/login" className="font-semibold text-[#0F5132] hover:underline">Log in</Link>
+              <Link to="/login" className="font-semibold text-[#059669] hover:underline">Log in</Link>
             </p>
           </form>
         </AuthShell>
