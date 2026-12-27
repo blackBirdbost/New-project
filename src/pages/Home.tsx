@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, FileText, LineChart, Timer } from "lucide-react";
-import { Chip, OutlineLink, PrimaryLink, subjectIcon } from "@/components/public/PublicParts";
+import { ArrowRight, FileText, Info, Layers, LineChart, ShieldCheck, Timer } from "lucide-react";
+import { Link } from "react-router-dom";
+import { OutlineLink, PrimaryLink } from "@/components/public/PublicParts";
 import BrandCircle from "@/components/public/BrandCircle";
 import AnimatedSlogan from "@/components/public/AnimatedSlogan";
 import QuoteBanner from "@/components/public/QuoteBanner";
 import { site } from "@/config/site";
-import { buildTracks, getPublicCatalog, type Track } from "@/modules/catalog/catalogService";
 import { getSiteText } from "@/modules/site/siteService";
 
 // Shown until the database text loads, so the page is never empty.
@@ -21,9 +21,28 @@ const pills = [
   { icon: LineChart, label: "Performance Analytics" },
 ];
 
+const pages = [
+  {
+    to: "/streams",
+    icon: Layers,
+    title: "Grades and streams",
+    text: "Choose your grade and stream to see the subjects and exams available to you.",
+  },
+  {
+    to: "/about",
+    icon: Info,
+    title: "About the platform",
+    text: "Learn how Aroon Academy supports teachers, administrators, and students.",
+  },
+  {
+    to: "/verify",
+    icon: ShieldCheck,
+    title: "Verify a certificate",
+    text: "Check whether a certificate issued by Aroon Academy is genuine.",
+  },
+];
+
 export default function Home() {
-  const [tracks, setTracks] = useState<Track[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [slogan, setSlogan] = useState(DEFAULT_SLOGAN);
   const [highlight, setHighlight] = useState(DEFAULT_HIGHLIGHT);
 
@@ -38,24 +57,32 @@ export default function Home() {
       .catch(() => {
         // Keep the default slogan if the text cannot be loaded.
       });
-
-    getPublicCatalog()
-      .then((rows) => setTracks(buildTracks(rows)))
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : "Could not load subjects."));
   }, []);
 
   return (
-    <div className="pb-16">
-      <section className="mx-auto max-w-4xl px-4 pt-14 text-center">
-        <AnimatedSlogan text={slogan} highlight={highlight} />
-        <p className="mt-5 inline-block rounded-full border border-zinc-300 bg-white px-4 py-1.5 text-sm">
-          {site.tagline}
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <PrimaryLink to="/register">
-            Start Training <ArrowRight size={18} aria-hidden />
-          </PrimaryLink>
-          <OutlineLink to="/streams">Explore Streams</OutlineLink>
+    <div className="bg-[#f8fafc] pb-16">
+      {/* Hero: soft green glow behind the slogan */}
+      <section
+        className="border-b border-emerald-900/5 px-4 pb-16 pt-12 sm:px-6 sm:pt-14 lg:px-8"
+        style={{
+          backgroundColor: "#f0fdf4",
+          backgroundImage:
+            "radial-gradient(circle at 50% 0%, rgba(16,185,129,0.14) 0%, rgba(236,253,245,0.65) 45%, rgba(248,250,252,0.98) 88%)",
+        }}
+      >
+        <div className="mx-auto max-w-4xl text-center">
+          <AnimatedSlogan text={slogan} highlight={highlight} />
+
+          <p className="mx-auto mt-6 inline-flex items-center gap-2.5 rounded-full border border-emerald-600/30 bg-[#ecfdf5] px-4 py-2 text-sm font-medium text-[#064e3b] shadow-sm">
+            {site.tagline}
+          </p>
+
+          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4">
+            <PrimaryLink to="/register">
+              Start Training <ArrowRight size={18} aria-hidden />
+            </PrimaryLink>
+            <OutlineLink to="/streams">Explore Streams</OutlineLink>
+          </div>
         </div>
       </section>
 
@@ -64,73 +91,41 @@ export default function Home() {
         <QuoteBanner />
       </section>
 
-      <section className="mx-auto mt-12 grid max-w-4xl gap-3 px-4 sm:grid-cols-3">
+      <section className="mx-auto mt-12 grid max-w-4xl gap-4 px-4 sm:grid-cols-3">
         {pills.map(({ icon: Icon, label }) => (
           <div
             key={label}
-            className="flex items-center gap-3 rounded-lg border-2 border-[#111114] bg-white px-4 py-3 shadow-[3px_3px_0_#111114]"
+            className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-4 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-md"
           >
-            <span className="grid h-8 w-8 place-items-center rounded-md bg-zinc-100">
+            <span className="grid h-10 w-10 place-items-center rounded-xl border border-emerald-500/20 bg-[#ecfdf5] text-[#059669]">
               <Icon size={18} aria-hidden />
             </span>
-            <span className="font-semibold">{label}</span>
+            <span className="font-display font-semibold text-slate-900">{label}</span>
           </div>
         ))}
       </section>
 
-      <section className="mx-auto mt-14 max-w-6xl px-4">
-        <h2 className="text-3xl font-bold">Grades and streams</h2>
-        <p className="mt-1 text-muted">Select your level to access tailored exams and resources</p>
-
-        {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-bad">{error}</p>}
-        {!tracks && !error && <p className="mt-6 text-muted">Loading subjects…</p>}
-
-        {tracks && (
-          <div className="mt-6 grid gap-4 md:grid-cols-3">
-            {tracks.map((t, i) => {
-              const featured = i === 0;
-              return (
-                <a
-                  key={t.key}
-                  href={`/streams?track=${t.key}`}
-                  className="flex flex-col overflow-hidden rounded-xl border-2 border-[#111114] bg-white shadow-[4px_4px_0_#111114] transition hover:-translate-y-0.5"
-                >
-                  <div className={`px-5 py-4 ${featured ? "bg-[#111114] text-white" : ""}`}>
-                    <p className="font-display text-xl font-bold">{t.title}</p>
-                    <span
-                      className={`mt-2 inline-block rounded px-2 py-0.5 text-xs font-bold ${
-                        featured ? "bg-white text-[#111114]" : "bg-[#111114] text-white"
-                      }`}
-                    >
-                      {t.tag}
-                    </span>
-                    <p className={`mt-2 text-sm ${featured ? "text-white/90" : "text-muted"}`}>
-                      {t.subjects.length} Subjects
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-2 p-5">
-                    {t.subjects.map((s) => (
-                      <Chip key={s.label} icon={subjectIcon(s.label)}>{s.label}</Chip>
-                    ))}
-                  </div>
-                </a>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      <section className="mx-auto mt-14 max-w-6xl px-4">
-        <div className="rounded-xl bg-[#111114] p-6 text-white sm:p-8">
-          <h2 className="text-2xl font-bold">About the Platform</h2>
-          <p className="mt-3 text-zinc-300">
-            Teachers and administrators manage subjects, chapters, question banks, and materials.
-          </p>
-          <p className="mt-2 text-zinc-300">
-            Students get a clear, personalized path from first practice to final exam, tracking academic history
-            from Grade 9 through Grade 12.
-          </p>
-          <p className="mt-4 text-sm text-zinc-400">9–12 Grades · Full Coverage · Instant Grading</p>
+      <section className="mx-auto mt-14 max-w-4xl px-4">
+        <h2 className="font-display text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+          Explore Aroon Academy
+        </h2>
+        <div className="mt-6 grid gap-5 sm:grid-cols-3">
+          {pages.map(({ to, icon: Icon, title, text }) => (
+            <Link
+              key={to}
+              to={to}
+              className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:border-[#059669] hover:shadow-xl hover:shadow-emerald-900/10"
+            >
+              <span className="grid h-11 w-11 place-items-center rounded-xl bg-[#064e3b] text-white shadow-sm">
+                <Icon size={20} aria-hidden />
+              </span>
+              <p className="mt-4 font-display text-lg font-bold text-slate-900">{title}</p>
+              <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-600">{text}</p>
+              <span className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-[#059669]">
+                Open <ArrowRight size={14} aria-hidden />
+              </span>
+            </Link>
+          ))}
         </div>
       </section>
     </div>
