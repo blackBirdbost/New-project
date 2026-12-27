@@ -2,11 +2,13 @@ import { useState, type FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
 import AuthShell from "./AuthShell";
 import Brand from "@/components/Brand";
-import Button from "@/components/ui/Button";
-import Field, { inputClass } from "@/components/ui/Field";
+import Field from "@/components/ui/Field";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/modules/authentication/AuthContext";
 import { homePathFor } from "@/types/auth";
+
+const formInput =
+  "w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 shadow-sm outline-none transition focus:border-[#059669] focus:ring-4 focus:ring-emerald-500/20";
 
 export default function Login() {
   const { session, profile, roles, loading } = useAuth();
@@ -43,7 +45,7 @@ export default function Login() {
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className={inputClass}
+            className={formInput}
           />
         </Field>
         <Field label="Password">
@@ -52,16 +54,20 @@ export default function Login() {
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className={inputClass}
+            className={formInput}
           />
         </Field>
         {error && <p role="alert" className="text-sm text-bad">{error}</p>}
-        <Button type="submit" className="w-full" disabled={submitting || !email || !password}>
+        <button
+          type="submit"
+          disabled={submitting || !email || !password}
+          className="w-full rounded-xl bg-[#064e3b] px-4 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-[#059669] disabled:opacity-60"
+        >
           {submitting ? "Logging in…" : "Sign in"}
-        </Button>
-        <p className="text-center text-sm text-muted">
+        </button>
+        <p className="text-center text-sm text-slate-500">
           No account yet?{" "}
-          <Link to="/register" className="font-semibold text-[#0F5132] hover:underline">
+          <Link to="/register" className="font-semibold text-[#059669] hover:underline">
             Sign up
           </Link>
         </p>
