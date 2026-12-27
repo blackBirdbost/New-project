@@ -61,9 +61,15 @@ export default function Home() {
 
   return (
     <div className="bg-[#f8fafc] pb-16">
-      {/* Hero: soft green glow behind the slogan */}
+      {/* 1st: emblem and tagline card */}
+      <section className="flex flex-col items-center px-4 pt-12">
+        <BrandCircle size={288} />
+        <QuoteBanner />
+      </section>
+
+      {/* 2nd: slogan, tagline pill, and buttons */}
       <section
-        className="border-b border-emerald-900/5 px-4 pb-16 pt-12 sm:px-6 sm:pt-14 lg:px-8"
+        className="mt-12 border-b border-emerald-900/5 px-4 pb-16 pt-12 sm:px-6 lg:px-8"
         style={{
           backgroundColor: "#f0fdf4",
           backgroundImage:
@@ -84,11 +90,6 @@ export default function Home() {
             <OutlineLink to="/streams">Explore Streams</OutlineLink>
           </div>
         </div>
-      </section>
-
-      <section className="mt-12 flex flex-col items-center px-4">
-        <BrandCircle size={288} />
-        <QuoteBanner />
       </section>
 
       <section className="mx-auto mt-12 grid max-w-4xl gap-4 px-4 sm:grid-cols-3">
