@@ -53,12 +53,34 @@ function safeName(name: string): string {
   return name.replace(/[^a-zA-Z0-9._-]+/g, "_");
 }
 
-function uploadErrorMessage(status: number, serverText?: string): string {
-  if (status === 401) return "The DBByte upload key is wrong or has been revoked.";
-  if (status === 403) return "This key cannot upload to the smart-exam-training bucket. Check its write permission and bucket scope.";
-  if (status === 409) return "A file with this name already exists in DBByte. Rename the file and try again.";
-  if (status === 413) return "The file is larger than DBByte's upload limit.";
-  return serverText ? `DBByte refused the upload: ${serverText}` : `DBByte refused the upload (error ${status}).`;
+// Explains an error reply from DBByte, using its status code and message.
+function explainStatus(status: number, serverText?: string): string {
+  const detail = serverText ? ` DBByte said: "${serverText}".` : "";
+  if (status === 401) return `DBByte rejected the key (401). It is wrong, revoked, or pasted incorrectly.${detail}`;
+  if (status === 403) return `DBByte refused the upload (403). The key lacks write permission or is not scoped to smart-exam-training.${detail}`;
+  if (status === 404) return `DBByte could not find the bucket (404). Check that it is named smart-exam-training.${detail}`;
+  if (status === 409) return `A file with this name already exists in DBByte (409). Rename the PDF and try again.${detail}`;
+  if (status === 413) return `The file is too large for DBByte (413). The limit is 100 MB.${detail}`;
+  if (status >= 500) return `DBByte had a server problem (${status}). Wait a few minutes and try again.${detail}`;
+  return `DBByte refused the upload (status ${status}).${detail}`;
+}
+
+// Used when the browser gets no reply. Checks the key on DBByte's health endpoint.
+async function diagnoseNoReply(key: string): Promise<string> {
+  try {
+    const res = await fetch(`${DBBYTE_API}/health`, {
+      headers: { Authorization: `Bearer ${key}` },
+    });
+    if (res.status === 401) {
+      return "The key was rejected by DBByte's health check (401). Create a new key and paste it again.";
+    }
+    if (res.ok) {
+      return "DBByte accepts this key on its health check, so the key is valid. The upload itself was blocked. Check that the key has write permission and is scoped to smart-exam-training, and that the bucket's CORS origin is exactly https://new-project-three-tan-94.vercel.app.";
+    }
+    return `DBByte's health check returned status ${res.status}. The key could not be confirmed.`;
+  } catch {
+    return "The browser could not reach DBByte. This can be a connection problem, a browser extension or Data Saver blocking api.dbbyte.com, or DBByte not allowing this site. A failed health check does not prove the key is wrong.";
+  }
 }
 
 // Sends the PDF straight to DBByte with the admin's write-only key. Returns the DBByte file key.
@@ -68,7 +90,7 @@ function uploadToDbbyte(file: File, uploadKey: string, onProgress?: (percent: nu
     return Promise.reject(new Error("Paste the DBByte upload key first. It starts with dbk_."));
   }
 
-  // A safe name keeps the file reachable later through /api/pdf.
+  // A safe file name keeps the book reachable later through /api/pdf.
   const safeFile = new File([file], safeName(file.name), { type: "application/pdf" });
   const form = new FormData();
   form.append("file", safeFile, safeFile.name);
@@ -94,11 +116,13 @@ function uploadToDbbyte(file: File, uploadKey: string, onProgress?: (percent: nu
         resolve(body.key);
         return;
       }
-      reject(new Error(uploadErrorMessage(xhr.status, body?.error)));
+      reject(new Error(explainStatus(xhr.status, body?.error)));
     };
 
-    xhr.onerror = () =>
-      reject(new Error("The upload was blocked or lost. Check the upload key, the bucket's CORS origin, and the connection."));
+    xhr.onerror = () => {
+      // The browser got no readable reply. Check the key separately to narrow down the cause.
+      diagnoseNoReply(key).then((advice) => reject(new Error(advice)));
+    };
 
     xhr.send(form);
   });
