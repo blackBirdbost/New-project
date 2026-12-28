@@ -7,10 +7,11 @@ import Spinner from "@/components/ui/Spinner";
 import { listOfferings, type Offering } from "@/modules/academics/academicsService";
 import { COMMON, gradeOptions, streamOptions, subjectOptions } from "@/modules/academics/subjectPicker";
 import {
-  CATEGORIES, categoryInfo, deleteMaterial, formatSize, getMaterialUrl, listOfferingMaterials,
+  CATEGORIES, categoryInfo, deleteMaterial, formatSize, isDbbytePath, listOfferingMaterials,
   MAX_PDF_BYTES, replaceMaterialFile, setMaterialPublished, setMaterialReadable, uploadMaterial,
   type AdminMaterial, type MaterialCategory,
 } from "@/modules/resources/materialService";
+import { fetchMaterialBlob } from "@/modules/resources/secureFetch";
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 
@@ -18,6 +19,11 @@ function checkPdf(f: File): string | null {
   if (!f.name.toLowerCase().endsWith(".pdf")) return "Only PDF files can be uploaded.";
   if (f.size > MAX_PDF_BYTES) return "The file must be smaller than 25 MB.";
   return null;
+}
+
+function keyLooksValid(key: string): boolean {
+  const k = key.trim();
+  return k.startsWith("dbk_") && k.length > 10;
 }
 
 function ProgressBar({ percent }: { percent: number }) {
@@ -32,7 +38,7 @@ function ProgressBar({ percent }: { percent: number }) {
       >
         <div className="h-full rounded-full bg-ink transition-all" style={{ width: `${percent}%` }} />
       </div>
-      <p className="text-xs text-muted">{percent < 100 ? `Uploading… ${percent}%` : "Saving…"}</p>
+      <p className="text-xs text-muted">{percent < 100 ? `Uploading to DBByte… ${percent}%` : "Saving…"}</p>
     </div>
   );
 }
@@ -49,9 +55,13 @@ export default function ResourcesPage() {
   const [materials, setMaterials] = useState<AdminMaterial[]>([]);
   const [loadingMaterials, setLoadingMaterials] = useState(false);
 
+  // The upload key lives only in this page's memory. It is never saved.
+  const [uploadKey, setUploadKey] = useState("");
+  const keyOk = keyLooksValid(uploadKey);
+
   const [title, setTitle] = useState("");
   const [file, setFile] = useState<File | null>(null);
-  const [fileKey, setFileKey] = useState(0);
+  const [fileKeyNo, setFileKeyNo] = useState(0);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +69,7 @@ export default function ResourcesPage() {
 
   const [replacingId, setReplacingId] = useState<string | null>(null);
   const [replaceProgress, setReplaceProgress] = useState(0);
-  const [replaceKey, setReplaceKey] = useState(0);
+  const [replaceKeyNo, setReplaceKeyNo] = useState(0);
 
   useEffect(() => {
     listOfferings()
@@ -94,7 +104,7 @@ export default function ResourcesPage() {
   const resetUpload = () => {
     setTitle("");
     setFile(null);
-    setFileKey((k) => k + 1);
+    setFileKeyNo((k) => k + 1);
     setProgress(0);
   };
 
@@ -138,7 +148,7 @@ export default function ResourcesPage() {
     if (problem) {
       setError(problem);
       setFile(null);
-      setFileKey((k) => k + 1);
+      setFileKeyNo((k) => k + 1);
       return;
     }
     setFile(f);
@@ -149,6 +159,10 @@ export default function ResourcesPage() {
 
   const upload = async () => {
     if (!offeringId || !category || !file || busy) return;
+    if (!keyOk) {
+      setError("Paste the DBByte upload key first. It starts with dbk_.");
+      return;
+    }
     if (title.trim().length < 2) {
       setError("Enter a title for this file.");
       return;
@@ -165,10 +179,11 @@ export default function ResourcesPage() {
         category,
         title: savedTitle,
         file,
+        uploadKey: uploadKey.trim(),
         onProgress: setProgress,
       });
       setMaterials((prev) => [saved, ...prev]);
-      setNotice(`"${savedTitle}" was uploaded to ${label}.`);
+      setNotice(`"${savedTitle}" was uploaded to DBByte under ${label}.`);
       resetUpload();
     } catch (e) {
       setError(msg(e));
@@ -179,23 +194,31 @@ export default function ResourcesPage() {
 
   const onReplace = async (m: AdminMaterial, e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0] ?? null;
-    setReplaceKey((k) => k + 1);
+    setReplaceKeyNo((k) => k + 1);
     if (!f || replacingId) return;
+    if (!keyOk) {
+      setError("Paste the DBByte upload key first. It starts with dbk_.");
+      return;
+    }
     const problem = checkPdf(f);
     if (problem) {
       setError(problem);
       return;
     }
-    if (!window.confirm(`Replace the PDF in "${m.title}" with "${f.name}"? The old file will be removed.`)) return;
+    if (!window.confirm(`Replace the PDF in "${m.title}" with "${f.name}"? The new file will be stored in DBByte.`)) return;
 
     setReplacingId(m.id);
     setReplaceProgress(0);
     setError(null);
     setNotice(null);
     try {
-      const updated = await replaceMaterialFile(m, f, setReplaceProgress);
+      const updated = await replaceMaterialFile(m, f, uploadKey.trim(), setReplaceProgress);
       setMaterials((prev) => prev.map((x) => (x.id === m.id ? updated : x)));
-      setNotice(`"${m.title}" now uses ${f.name}.`);
+      setNotice(
+        isDbbytePath(m.file_path)
+          ? `"${m.title}" now uses ${f.name}. The old file is still in DBByte; delete it there if you no longer need it.`
+          : `"${m.title}" now uses ${f.name}, stored in DBByte.`
+      );
     } catch (err) {
       setError(msg(err));
     } finally {
@@ -237,20 +260,25 @@ export default function ResourcesPage() {
     try {
       await deleteMaterial(m);
       setMaterials((prev) => prev.filter((x) => x.id !== m.id));
+      if (isDbbytePath(m.file_path)) {
+        setNotice(`"${m.title}" was removed from the app. Its file is still in DBByte; delete it there if you no longer need it.`);
+      }
     } catch (e) {
       setError(msg(e));
     }
   };
 
-  const preview = async (m: AdminMaterial) => {
-    if (m.external_url) {
-      window.open(m.external_url, "_blank", "noopener");
-      return;
-    }
+  // Opens the file through the secure server route, so it works for both DBByte and older files.
+  const openFile = async (m: AdminMaterial) => {
+    setError(null);
+    setNotice(null);
     const w = window.open("", "_blank");
     try {
-      const url = await getMaterialUrl(m.file_path);
+      const blob = await fetchMaterialBlob(m.file_path, m.file_size_bytes);
+      const url = URL.createObjectURL(blob);
       if (w) w.location.href = url;
+      else window.location.href = url;
+      setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
     } catch (e) {
       w?.close();
       setError(msg(e));
@@ -264,8 +292,8 @@ export default function ResourcesPage() {
       <div>
         <h1 className="text-2xl font-bold">Learning resources</h1>
         <p className="text-muted">
-          Upload teacher guides, text books and note books. Students can always download them. Use Read on or Read off
-          to decide who can read a file in the app.
+          New files are stored in DBByte. Paste the DBByte upload key before uploading or replacing a file. Students can
+          always download them. Use Read on or Read off to decide who can read a file in the app.
         </p>
       </div>
 
@@ -366,12 +394,27 @@ export default function ResourcesPage() {
               </h2>
 
               <label className="block text-sm font-semibold">
+                DBByte upload key
+                <input
+                  type="password"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className={inputClass}
+                  value={uploadKey}
+                  disabled={busy}
+                  onChange={(e) => setUploadKey(e.target.value)}
+                />
+              </label>
+              <p className="text-xs text-muted">
+                Used only for uploads and replacements. It is not saved, so paste it again after a refresh or sign-out.
+              </p>
+
+              <label className="block text-sm font-semibold">
                 Title
                 <input
                   className={inputClass}
                   value={title}
                   disabled={busy}
-                  placeholder="For example: Biology Grade 10 Teacher Guide"
                   onChange={(e) => setTitle(e.target.value)}
                 />
               </label>
@@ -379,7 +422,7 @@ export default function ResourcesPage() {
               <label className="block text-sm font-semibold">
                 PDF file (up to 25 MB)
                 <input
-                  key={fileKey}
+                  key={fileKeyNo}
                   type="file"
                   accept="application/pdf,.pdf"
                   onChange={onFile}
@@ -393,8 +436,8 @@ export default function ResourcesPage() {
               {busy && <ProgressBar percent={progress} />}
 
               <div className="flex flex-wrap gap-2">
-                <Button disabled={busy || !file || title.trim().length < 2} onClick={upload}>
-                  {busy ? "Uploading…" : "Upload file"}
+                <Button disabled={busy || !file || !keyOk || title.trim().length < 2} onClick={upload}>
+                  {busy ? "Uploading…" : "Upload to DBByte"}
                 </Button>
                 <Button variant="secondary" disabled={busy} onClick={resetUpload}>Clear</Button>
               </div>
@@ -427,6 +470,9 @@ export default function ResourcesPage() {
                               {m.file_name}
                               {m.file_size_bytes ? ` · ${formatSize(m.file_size_bytes)}` : ""}
                             </p>
+                            <p className="text-xs text-muted">
+                              {isDbbytePath(m.file_path) ? "Stored in DBByte" : "Stored in Supabase (older file)"}
+                            </p>
                           </div>
                           <div className="flex shrink-0 flex-col items-end gap-1 text-xs font-semibold">
                             <span className={m.is_published ? "text-ok" : "text-muted"}>
@@ -441,7 +487,7 @@ export default function ResourcesPage() {
                         {replacingId === m.id && <ProgressBar percent={replaceProgress} />}
 
                         <div className="flex flex-wrap gap-2">
-                          <Button variant="secondary" onClick={() => preview(m)}>Open</Button>
+                          <Button variant="secondary" onClick={() => openFile(m)}>Open</Button>
 
                           <Button variant="secondary" onClick={() => toggleRead(m)}>
                             {m.can_read ? "Turn read off" : "Turn read on"}
@@ -454,7 +500,7 @@ export default function ResourcesPage() {
                           >
                             {replacingId === m.id ? "Replacing…" : "Replace PDF"}
                             <input
-                              key={`${m.id}-${replaceKey}`}
+                              key={`${m.id}-${replaceKeyNo}`}
                               type="file"
                               accept="application/pdf,.pdf"
                               className="sr-only"
