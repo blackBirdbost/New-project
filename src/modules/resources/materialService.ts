@@ -1,14 +1,21 @@
+
 import { supabase } from "@/integrations/supabase/client";
 
 export const RESOURCE_BUCKET = "learning-resources";
-export const DBBYTE_API = "https://api.dbbyte.com";
-export const DBBYTE_BUCKET = "smart-exam-training";
 export const MAX_PDF_BYTES = 25 * 1024 * 1024;
 
 export type MaterialCategory = "teacher_guide" | "text_book" | "note_book";
-export const CATEGORIES: MaterialCategory[] = ["teacher_guide", "text_book", "note_book"];
 
-export const categoryInfo: Record<MaterialCategory, { label: string; short: string }> = {
+export const CATEGORIES: MaterialCategory[] = [
+  "teacher_guide",
+  "text_book",
+  "note_book",
+];
+
+export const categoryInfo: Record<
+  MaterialCategory,
+  { label: string; short: string }
+> = {
   teacher_guide: { label: "Teacher guide", short: "TG" },
   text_book: { label: "Text book", short: "TB" },
   note_book: { label: "Note book", short: "NB" },
@@ -44,7 +51,6 @@ export interface StudentMaterial {
 const ADMIN_SELECT =
   "id, category, title, file_path, file_name, file_size_bytes, is_published, can_read, external_url, created_at";
 
-// Books stored in DBByte have paths that start with "dbbyte:".
 export function isDbbytePath(path: string): boolean {
   return path.startsWith("dbbyte:");
 }
@@ -53,88 +59,146 @@ function safeName(name: string): string {
   return name.replace(/[^a-zA-Z0-9._-]+/g, "_");
 }
 
-// Explains an error reply from DBByte, using its status code and message.
-function explainStatus(status: number, serverText?: string): string {
-  const detail = serverText ? ` DBByte said: "${serverText}".` : "";
-  if (status === 401) return `DBByte rejected the key (401). It is wrong, revoked, or pasted incorrectly.${detail}`;
-  if (status === 403) return `DBByte refused the upload (403). The key lacks write permission or is not scoped to smart-exam-training.${detail}`;
-  if (status === 404) return `DBByte could not find the bucket (404). Check that it is named smart-exam-training.${detail}`;
-  if (status === 409) return `A file with this name already exists in DBByte (409). Rename the PDF and try again.${detail}`;
-  if (status === 413) return `The file is too large for DBByte (413). The limit is 100 MB.${detail}`;
-  if (status >= 500) return `DBByte had a server problem (${status}). Wait a few minutes and try again.${detail}`;
-  return `DBByte refused the upload (status ${status}).${detail}`;
+interface UploadLink {
+  key: string;
+  url: string;
+  method: string;
+  headers: Record<string, string>;
 }
 
-// Used when the browser gets no reply. Checks the key on DBByte's health endpoint.
-async function diagnoseNoReply(key: string): Promise<string> {
-  try {
-    const res = await fetch(`${DBBYTE_API}/health`, {
-      headers: { Authorization: `Bearer ${key}` },
-    });
-    if (res.status === 401) {
-      return "The key was rejected by DBByte's health check (401). Create a new key and paste it again.";
-    }
-    if (res.ok) {
-      return "DBByte accepts this key on its health check, so the key is valid. The upload itself was blocked. Check that the key has write permission and is scoped to smart-exam-training, and that the bucket's CORS origin is exactly https://new-project-three-tan-94.vercel.app.";
-    }
-    return `DBByte's health check returned status ${res.status}. The key could not be confirmed.`;
-  } catch {
-    return "The browser could not reach DBByte. This can be a connection problem, a browser extension or Data Saver blocking api.dbbyte.com, or DBByte not allowing this site. A failed health check does not prove the key is wrong.";
+async function requestUploadLink(
+  file: File,
+  key: string
+): Promise<UploadLink> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+
+  if (!token) {
+    throw new Error("Please sign in again.");
   }
+
+  const response = await fetch("/api/materials", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      action: "upload-url",
+      key,
+      size: file.size,
+    }),
+  });
+
+  const result = (await response.json().catch(() => ({}))) as {
+    key?: string;
+    url?: string;
+    method?: string;
+    headers?: Record<string, string>;
+    error?: string;
+  };
+
+  if (!response.ok) {
+    throw new Error(result.error || `Upload authorization failed (${response.status}).`);
+  }
+
+  if (!result.url || !result.method || !result.headers) {
+    throw new Error("The server did not return a valid DBByte upload link.");
+  }
+
+  return {
+    key: result.key || key,
+    url: result.url,
+    method: result.method,
+    headers: result.headers,
+  };
 }
 
-// Sends the PDF straight to DBByte with the admin's write-only key. Returns the DBByte file key.
-function uploadToDbbyte(file: File, uploadKey: string, onProgress?: (percent: number) => void): Promise<string> {
-  const key = uploadKey.trim();
-  if (!key.startsWith("dbk_")) {
-    return Promise.reject(new Error("Paste the DBByte upload key first. It starts with dbk_."));
-  }
-
-  // A safe file name keeps the book reachable later through /api/pdf.
-  const safeFile = new File([file], safeName(file.name), { type: "application/pdf" });
-  const form = new FormData();
-  form.append("file", safeFile, safeFile.name);
-
-  return new Promise<string>((resolve, reject) => {
+function uploadDirectlyToDbbyte(
+  file: File,
+  link: UploadLink,
+  onProgress?: (percent: number) => void
+): Promise<void> {
+  return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", `${DBBYTE_API}/storage/${DBBYTE_BUCKET}/upload`, true);
-    xhr.setRequestHeader("Authorization", `Bearer ${key}`);
 
-    xhr.upload.onprogress = (e) => {
-      if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100));
+    xhr.open(link.method, link.url, true);
+
+    Object.entries(link.headers).forEach(([name, value]) => {
+      xhr.setRequestHeader(name, value);
+    });
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && onProgress) {
+        onProgress(Math.round((event.loaded / event.total) * 100));
+      }
     };
 
     xhr.onload = () => {
-      let body: { key?: string; error?: string } | null = null;
-      try {
-        body = JSON.parse(xhr.responseText);
-      } catch {
-        body = null;
-      }
-      if (xhr.status >= 200 && xhr.status < 300 && body?.key) {
+      if (xhr.status >= 200 && xhr.status < 300) {
         onProgress?.(100);
-        resolve(body.key);
-        return;
+        resolve();
+      } else {
+        reject(
+          new Error(
+            `DBByte upload failed (${xhr.status}). Check the bucket's upload permissions and CORS settings.`
+          )
+        );
       }
-      reject(new Error(explainStatus(xhr.status, body?.error)));
     };
 
     xhr.onerror = () => {
-      // The browser got no readable reply. Check the key separately to narrow down the cause.
-      diagnoseNoReply(key).then((advice) => reject(new Error(advice)));
+      reject(
+        new Error(
+          "The browser could not reach DBByte. Check your internet connection and DBByte bucket CORS settings."
+        )
+      );
     };
 
-    xhr.send(form);
+    xhr.ontimeout = () => {
+      reject(new Error("The DBByte upload timed out. Please try again."));
+    };
+
+    xhr.timeout = 180_000;
+    xhr.send(file);
   });
 }
 
-export async function listOfferingMaterials(offeringId: string): Promise<AdminMaterial[]> {
+async function uploadToDbbyte(
+  file: File,
+  onProgress?: (percent: number) => void
+): Promise<string> {
+  if (!file.name.toLowerCase().endsWith(".pdf")) {
+    throw new Error("Only PDF files can be uploaded.");
+  }
+
+  if (file.size <= 0 || file.size > MAX_PDF_BYTES) {
+    throw new Error("The PDF must be smaller than 25 MB.");
+  }
+
+  const uniqueName =
+    `${crypto.randomUUID()}-${safeName(file.name)}`;
+
+  const link = await requestUploadLink(file, uniqueName);
+
+  // The file goes directly from the browser to DBByte.
+  // It does not pass through Supabase Storage or the Vercel request body.
+  await uploadDirectlyToDbbyte(file, link, onProgress);
+
+  return link.key;
+}
+
+export async function listOfferingMaterials(
+  offeringId: string
+): Promise<AdminMaterial[]> {
   const { data, error } = await supabase
     .from("study_materials")
     .select(ADMIN_SELECT)
     .eq("offering_id", offeringId)
     .order("created_at", { ascending: false });
+
   if (error) throw new Error(error.message);
+
   return (data ?? []) as unknown as AdminMaterial[];
 }
 
@@ -143,10 +207,9 @@ export async function uploadMaterial(input: {
   category: MaterialCategory;
   title: string;
   file: File;
-  uploadKey: string;
   onProgress?: (percent: number) => void;
 }): Promise<AdminMaterial> {
-  const key = await uploadToDbbyte(input.file, input.uploadKey, input.onProgress);
+  const key = await uploadToDbbyte(input.file, input.onProgress);
 
   const { data, error } = await supabase
     .from("study_materials")
@@ -165,20 +228,20 @@ export async function uploadMaterial(input: {
 
   if (error) {
     throw new Error(
-      "The file reached DBByte, but it could not be saved in the app. Ask the administrator to remove it in DBByte. " +
+      "The PDF reached DBByte, but its app record could not be saved. " +
         error.message
     );
   }
+
   return data as unknown as AdminMaterial;
 }
 
 export async function replaceMaterialFile(
-  m: AdminMaterial,
+  material: AdminMaterial,
   file: File,
-  uploadKey: string,
   onProgress?: (percent: number) => void
 ): Promise<AdminMaterial> {
-  const key = await uploadToDbbyte(file, uploadKey, onProgress);
+  const key = await uploadToDbbyte(file, onProgress);
 
   const { data, error } = await supabase
     .from("study_materials")
@@ -188,60 +251,104 @@ export async function replaceMaterialFile(
       file_size_bytes: file.size,
       external_url: null,
     })
-    .eq("id", m.id)
+    .eq("id", material.id)
     .select(ADMIN_SELECT)
     .single();
 
   if (error) {
     throw new Error(
-      "The new file reached DBByte, but the app could not update the book. " + error.message
+      "The new PDF reached DBByte, but the app record could not be updated. " +
+        error.message
     );
   }
 
-  // Older books were stored in Supabase. Remove that copy once the new one is saved.
-  if (!isDbbytePath(m.file_path) && !m.external_url) {
-    await supabase.storage.from(RESOURCE_BUCKET).remove([m.file_path]);
-  }
-
+  // Do not delete the old PDF. This preserves existing Supabase files
+  // and older DBByte files if an admin replaces a resource.
   return data as unknown as AdminMaterial;
 }
 
-export async function setMaterialPublished(id: string, published: boolean): Promise<void> {
-  const { error } = await supabase.from("study_materials").update({ is_published: published }).eq("id", id);
+export async function setMaterialPublished(
+  id: string,
+  published: boolean
+): Promise<void> {
+  const { error } = await supabase
+    .from("study_materials")
+    .update({ is_published: published })
+    .eq("id", id);
+
   if (error) throw new Error(error.message);
 }
 
-export async function setMaterialReadable(id: string, canRead: boolean): Promise<void> {
-  const { error } = await supabase.from("study_materials").update({ can_read: canRead }).eq("id", id);
+export async function setMaterialReadable(
+  id: string,
+  canRead: boolean
+): Promise<void> {
+  const { error } = await supabase
+    .from("study_materials")
+    .update({ can_read: canRead })
+    .eq("id", id);
+
   if (error) throw new Error(error.message);
 }
 
-// Removes the database row. Older Supabase files are also removed from storage.
-// DBByte files are not deleted here, because the upload key has no delete permission.
-export async function deleteMaterial(m: AdminMaterial): Promise<void> {
-  const { error } = await supabase.from("study_materials").delete().eq("id", m.id);
+export async function deleteMaterial(
+  material: AdminMaterial
+): Promise<void> {
+  const { error } = await supabase
+    .from("study_materials")
+    .delete()
+    .eq("id", material.id);
+
   if (error) throw new Error(error.message);
-  if (!isDbbytePath(m.file_path) && !m.external_url) {
-    await supabase.storage.from(RESOURCE_BUCKET).remove([m.file_path]);
+
+  // Existing Supabase files are removed only when an admin explicitly
+  // deletes their material record. Replacing a file never removes it.
+  if (!isDbbytePath(material.file_path) && !material.external_url) {
+    await supabase.storage
+      .from(RESOURCE_BUCKET)
+      .remove([material.file_path]);
   }
 }
 
-export async function getMaterialUrl(path: string, asDownload = false): Promise<string> {
+export async function getMaterialUrl(
+  path: string,
+  asDownload = false
+): Promise<string> {
+  if (isDbbytePath(path)) {
+    throw new Error(
+      "DBByte PDFs must be fetched through the secure PDF endpoint."
+    );
+  }
+
   const { data, error } = await supabase.storage
     .from(RESOURCE_BUCKET)
-    .createSignedUrl(path, 600, asDownload ? { download: true } : undefined);
-  if (error || !data) throw new Error(error?.message ?? "This file could not be opened.");
+    .createSignedUrl(
+      path,
+      600,
+      asDownload ? { download: true } : undefined
+    );
+
+  if (error || !data) {
+    throw new Error(error?.message ?? "This file could not be opened.");
+  }
+
   return data.signedUrl;
 }
 
 export async function listMyMaterials(): Promise<StudentMaterial[]> {
   const { data, error } = await supabase.rpc("student_materials");
+
   if (error) throw new Error(error.message);
+
   return (data ?? []) as unknown as StudentMaterial[];
 }
 
 export function formatSize(bytes: number | null): string {
   if (!bytes) return "—";
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+
+  if (bytes < 1024 * 1024) {
+    return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  }
+
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
