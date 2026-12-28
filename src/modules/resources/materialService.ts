@@ -2,7 +2,7 @@
 import { supabase } from "@/integrations/supabase/client";
 
 export const RESOURCE_BUCKET = "learning-resources";
-export const MAX_PDF_BYTES = 25 * 1024 * 1024;
+export const MAX_PDF_BYTES = 50 * 1024 * 1024;
 
 export type MaterialCategory = "teacher_guide" | "text_book" | "note_book";
 
