@@ -159,7 +159,7 @@ function uploadDirectlyToDbbyte(
       reject(new Error("The DBByte upload timed out. Please try again."));
     };
 
-    xhr.timeout = 180_000;
+    xhr.timeout = 600_000;
     xhr.send(file);
   });
 }
