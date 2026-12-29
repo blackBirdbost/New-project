@@ -3,6 +3,7 @@ import { NavLink, Outlet } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import Brand from "@/components/Brand";
 import SidebarNav from "./SidebarNav";
+import NotificationBell from "@/modules/notifications/components/NotificationBell";
 import { studentNav, studentBottomNav } from "@/config/navigation";
 
 const shortLabels: Record<string, string> = {
@@ -26,9 +27,20 @@ export default function StudentLayout() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center border-b border-line bg-white px-4 py-3 md:hidden">
-          <Brand size="lg" to="/student" />
+        <header className="flex h-16 items-center justify-between border-b border-line bg-white px-4 md:px-8">
+          <div className="md:hidden">
+            <Brand size="lg" to="/student" />
+          </div>
+
+          <div className="hidden md:block">
+            <h1 className="text-sm font-semibold text-ink">
+              Student Dashboard
+            </h1>
+          </div>
+
+          <NotificationBell />
         </header>
+
         <main className="flex-1 p-4 pb-24 md:p-8 md:pb-8">
           <Outlet />
         </main>
@@ -53,6 +65,7 @@ export default function StudentLayout() {
             {shortLabels[to]}
           </NavLink>
         ))}
+
         <button
           type="button"
           onClick={() => setOpen(true)}
@@ -64,11 +77,22 @@ export default function StudentLayout() {
       </nav>
 
       {open && (
-        <div className="fixed inset-0 z-30 md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <button className="absolute inset-0 bg-black/40" aria-label="Close menu" onClick={() => setOpen(false)} />
+        <div
+          className="fixed inset-0 z-30 md:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu"
+        >
+          <button
+            className="absolute inset-0 bg-black/40"
+            aria-label="Close menu"
+            onClick={() => setOpen(false)}
+          />
+
           <aside className="absolute right-0 top-0 h-full w-80 max-w-[88vw] overflow-y-auto bg-white">
             <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-4">
               <Brand size="sm" to="/student" />
+
               <button
                 type="button"
                 onClick={() => setOpen(false)}
@@ -78,7 +102,11 @@ export default function StudentLayout() {
                 <X />
               </button>
             </div>
-            <SidebarNav items={studentNav} onNavigate={() => setOpen(false)} />
+
+            <SidebarNav
+              items={studentNav}
+              onNavigate={() => setOpen(false)}
+            />
           </aside>
         </div>
       )}
