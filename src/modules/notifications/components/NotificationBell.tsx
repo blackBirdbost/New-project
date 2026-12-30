@@ -22,16 +22,15 @@ export default function NotificationBell() {
 
   async function handleNotificationClick(
     notificationId: string,
-    targetUrl: string | null,
-    isRead: boolean
+    targetUrl: string | null
   ) {
     try {
-      if (!isRead) {
-        await markAsRead(notificationId);
-      }
+      // Mark as read and remove it from the active bell list.
+      await markAsRead(notificationId);
 
       setIsOpen(false);
 
+      // Navigate to the notification destination.
       if (targetUrl) {
         if (targetUrl.startsWith("/")) {
           navigate(targetUrl);
@@ -87,6 +86,7 @@ export default function NotificationBell() {
                 <h2 className="text-sm font-bold text-gray-900">
                   Notifications
                 </h2>
+
                 <p className="text-xs text-gray-500">
                   {unreadCount} unread
                 </p>
@@ -120,9 +120,11 @@ export default function NotificationBell() {
                     size={28}
                     className="mx-auto mb-2 text-gray-300"
                   />
+
                   <p className="text-sm font-medium text-gray-700">
-                    No notifications yet
+                    No new notifications
                   </p>
+
                   <p className="mt-1 text-xs text-gray-500">
                     New updates will appear here.
                   </p>
@@ -135,23 +137,12 @@ export default function NotificationBell() {
                     onClick={() =>
                       handleNotificationClick(
                         notification.id,
-                        notification.target_url,
-                        notification.is_read
+                        notification.target_url
                       )
                     }
-                    className={`flex w-full gap-3 border-b border-gray-100 px-4 py-3 text-left transition hover:bg-gray-50 ${
-                      notification.is_read
-                        ? "bg-white"
-                        : "bg-blue-50/60"
-                    }`}
+                    className="flex w-full gap-3 border-b border-gray-100 bg-blue-50/60 px-4 py-3 text-left transition hover:bg-gray-50"
                   >
-                    <span
-                      className={`mt-1 h-2 w-2 shrink-0 rounded-full ${
-                        notification.is_read
-                          ? "bg-transparent"
-                          : "bg-blue-600"
-                      }`}
-                    />
+                    <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-blue-600" />
 
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-semibold text-gray-900">
