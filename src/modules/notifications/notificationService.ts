@@ -1,9 +1,9 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import type { AppNotification } from "./notificationTypes";
 
 /**
- * Load the signed-in user's notifications.
+ * Load only unread notifications belonging to the signed-in user.
+ * Read notifications remain stored in the database.
  */
 export async function listNotifications(
   userId: string,
@@ -13,6 +13,7 @@ export async function listNotifications(
     .from("notifications")
     .select("*")
     .eq("recipient_id", userId)
+    .eq("is_read", false)
     .order("created_at", { ascending: false })
     .limit(limit);
 
@@ -53,7 +54,8 @@ export async function markNotificationAsRead(
     .from("notifications")
     .update({ is_read: true })
     .eq("id", notificationId)
-    .eq("recipient_id", userId);
+    .eq("recipient_id", userId)
+    .eq("is_read", false);
 
   if (error) {
     throw new Error(`Could not update notification: ${error.message}`);
@@ -61,7 +63,7 @@ export async function markNotificationAsRead(
 }
 
 /**
- * Mark all of the signed-in user's notifications as read.
+ * Mark all unread notifications as read.
  */
 export async function markAllNotificationsAsRead(
   userId: string
@@ -79,7 +81,6 @@ export async function markAllNotificationsAsRead(
 
 /**
  * Listen for new notifications belonging to one user.
- * Returns a cleanup function to stop the subscription.
  */
 export function subscribeToNotifications(
   userId: string,
@@ -96,7 +97,12 @@ export function subscribeToNotifications(
         filter: `recipient_id=eq.${userId}`,
       },
       (payload) => {
-        onNotification(payload.new as AppNotification);
+        const notification = payload.new as AppNotification;
+
+        // Only display unread notifications.
+        if (!notification.is_read) {
+          onNotification(notification);
+        }
       }
     )
     .subscribe();
