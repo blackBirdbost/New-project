@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from "react";
 import type { AppNotification } from "./notificationTypes";
 import {
@@ -15,6 +14,9 @@ export function useNotifications(userId: string | undefined) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  /**
+   * Load unread notifications and unread count.
+   */
   const refresh = useCallback(async () => {
     if (!userId) {
       setNotifications([]);
@@ -31,7 +33,7 @@ export function useNotifications(userId: string | undefined) {
         getUnreadCount(userId),
       ]);
 
-      setNotifications(items);
+      setNotifications(items.filter((item) => !item.is_read));
       setUnreadCount(count);
     } catch (err) {
       setError(
@@ -44,19 +46,26 @@ export function useNotifications(userId: string | undefined) {
     }
   }, [userId]);
 
+  /**
+   * Mark one notification as read.
+   * Remove it from the bell after the database update succeeds.
+   */
   const markAsRead = useCallback(
     async (notificationId: string) => {
       if (!userId) return;
+
+      const notificationExists = notifications.some(
+        (item) =>
+          item.id === notificationId && !item.is_read
+      );
+
+      if (!notificationExists) return;
 
       try {
         await markNotificationAsRead(notificationId, userId);
 
         setNotifications((current) =>
-          current.map((item) =>
-            item.id === notificationId
-              ? { ...item, is_read: true }
-              : item
-          )
+          current.filter((item) => item.id !== notificationId)
         );
 
         setUnreadCount((count) => Math.max(0, count - 1));
@@ -66,22 +75,24 @@ export function useNotifications(userId: string | undefined) {
             ? err.message
             : "Could not mark notification as read."
         );
+
         throw err;
       }
     },
-    [userId]
+    [userId, notifications]
   );
 
+  /**
+   * Mark all notifications as read.
+   * Clear the active notification list.
+   */
   const markAllAsRead = useCallback(async () => {
     if (!userId) return;
 
     try {
       await markAllNotificationsAsRead(userId);
 
-      setNotifications((current) =>
-        current.map((item) => ({ ...item, is_read: true }))
-      );
-
+      setNotifications([]);
       setUnreadCount(0);
     } catch (err) {
       setError(
@@ -89,10 +100,14 @@ export function useNotifications(userId: string | undefined) {
           ? err.message
           : "Could not mark notifications as read."
       );
+
       throw err;
     }
   }, [userId]);
 
+  /**
+   * Load notifications and subscribe to realtime updates.
+   */
   useEffect(() => {
     if (!userId) {
       setNotifications([]);
@@ -105,10 +120,14 @@ export function useNotifications(userId: string | undefined) {
     const unsubscribe = subscribeToNotifications(
       userId,
       (notification) => {
-        setNotifications((current) => [
-          notification,
-          ...current.filter((item) => item.id !== notification.id),
-        ]);
+        setNotifications((current) => {
+          // Prevent duplicate entries.
+          if (current.some((item) => item.id === notification.id)) {
+            return current;
+          }
+
+          return [notification, ...current].slice(0, 50);
+        });
 
         if (!notification.is_read) {
           setUnreadCount((count) => count + 1);
