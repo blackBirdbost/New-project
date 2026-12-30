@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import Badge from "@/components/ui/Badge";
@@ -7,6 +8,7 @@ import { inputClass } from "@/components/ui/Field";
 import { listChapters, listOfferings, type Chapter, type Offering } from "@/modules/academics/academicsService";
 import { groupByGradeSubject } from "@/modules/academics/groupByGradeSubject";
 import { buildImportRows, formatHelp, kindLabels, templateCsv, type ImportError, type ImportKind } from "@/modules/questions/csv";
+import { readCsvFile } from "@/modules/questions/readCsvFile";
 import { listImportErrors, listImports, runImport, type ImportRecord, type ImportResult } from "@/modules/questions/importService";
 import { purposeHelp, purposeLabels, type Purpose } from "@/modules/questions/questionService";
 
@@ -152,7 +154,10 @@ export default function ImportPage() {
     }
     setBusy(true);
     try {
-      const built = buildImportRows(type, await file.text());
+      // Read Excel-exported CSV safely, preserving mathematical symbols.
+      const csvText = await readCsvFile(file);
+      const built = buildImportRows(type, csvText);
+
       if (built.fatal) {
         setError(built.fatal);
         return;
