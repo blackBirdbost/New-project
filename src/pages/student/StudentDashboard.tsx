@@ -35,11 +35,11 @@ function StudentIdentity({ profile, placement }: { profile: MyProfile | null; pl
   ].filter(Boolean);
 
   return (
-    <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-line bg-white p-3 shadow-sm sm:p-4">
+    <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
       {photo ? (
-        <ProfileRing src={photo} alt="Profile photo" />
+        <ProfileRing src={photo} alt="Profile photo" size={56} />
       ) : (
-        <div aria-hidden className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-gray-100 text-lg font-bold text-text ring-2 ring-white">
+        <div aria-hidden className="grid h-14 w-14 shrink-0 place-items-center rounded-full border border-gray-200 bg-white text-lg font-bold text-text">
           {initials}
         </div>
       )}
@@ -56,7 +56,7 @@ function StudentIdentity({ profile, placement }: { profile: MyProfile | null; pl
 
 function StatTile({ label, value, Icon, hint }: { label: string; value: string; Icon: LucideIcon; hint: string }) {
   return (
-    <div className="flex min-h-32 items-start gap-3 rounded-2xl border border-line bg-white p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
+    <div className="flex min-h-32 items-start gap-3 rounded-2xl border border-line bg-white p-4 transition-shadow hover:shadow-sm sm:p-5">
       <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gray-100 text-muted">
         <Icon size={21} aria-hidden />
       </span>
@@ -102,7 +102,7 @@ export default function StudentDashboard() {
   ];
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 lg:space-y-7">
+    <div className="mx-auto max-w-7xl space-y-8 lg:space-y-9">
       <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.72fr)] lg:items-stretch">
         <div className="rounded-3xl border border-line bg-white px-5 py-6 shadow-sm sm:px-8 sm:py-8">
           <div aria-hidden className="pointer-events-none absolute -right-12 -top-16 -z-10 h-56 w-56 rounded-full border-[28px] border-white/10" />
@@ -152,7 +152,7 @@ export default function StudentDashboard() {
       <section aria-labelledby="overview-heading" className="space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-ink">At a glance</p>
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">At a glance</p>
             <h2 id="overview-heading" className="mt-1 font-display text-xl font-extrabold text-text sm:text-2xl">Your learning overview</h2>
           </div>
           <p className="text-xs text-muted">Your activity and achievements</p>
@@ -197,7 +197,7 @@ export default function StudentDashboard() {
             </div>
             <Button to="/student/training" variant="ghost" className="shrink-0 px-2">Practice <ArrowRight size={16} aria-hidden /></Button>
           </div>
-          <div className="space-y-2 rounded-2xl border border-line bg-white p-3 shadow-sm sm:p-4">
+          <div className="space-y-2 rounded-2xl border border-line bg-white p-3 sm:p-4">
             {loading && <Spinner label="Loading your activity" />}
             {!loading && recent.length === 0 && (
               <EmptyState title="No activity yet" description="Your recent practice sessions will appear here." />
