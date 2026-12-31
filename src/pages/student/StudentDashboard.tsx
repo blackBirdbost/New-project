@@ -35,10 +35,10 @@ function StudentIdentity({ profile, placement }: { profile: MyProfile | null; pl
   return (
     <div className="flex min-w-0 items-center gap-5 rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6">
       {photo ? (
-        <ProfileRing src={photo} alt="Profile photo" size={92} />
+        <ProfileRing src={photo} alt="Profile photo" size={112} />
       ) : (
-        <span aria-hidden className="profile-ring-spin inline-grid h-[92px] w-[92px] shrink-0 place-items-center rounded-full p-[4px]">
-          <span className="grid h-full w-full place-items-center rounded-full border-[3px] border-white bg-white text-2xl font-bold text-text">{initials}</span>
+        <span aria-hidden className="profile-ring-spin inline-grid h-[112px] w-[112px] shrink-0 place-items-center rounded-full p-[4px]">
+          <span className="grid h-full w-full place-items-center rounded-full border-[3px] border-white bg-white text-3xl font-bold text-text">{initials}</span>
         </span>
       )}
       <div className="min-w-0">
@@ -101,34 +101,9 @@ export default function StudentDashboard() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-8 lg:space-y-9">
-      <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.72fr)] lg:items-stretch">
-        <div className="flex flex-col justify-center py-2">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">YOUR LEARNING SPACE</p>
-          <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
-            {firstName ? `Welcome back, ${firstName}!` : "Welcome back!"}
-          </h1>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-muted sm:text-base">
-            Small steps every day lead to big results. Keep building your learning journey.
-          </p>
-        </div>
-        <div className="flex flex-col gap-3">
-          <StudentIdentity profile={profile} placement={placement} />
-          <div className="flex flex-1 flex-col justify-between rounded-2xl border border-line bg-white p-4 sm:p-5">
-            <div className="flex items-center gap-2 text-muted">
-              <Target size={20} aria-hidden />
-              <h2 className="font-display font-bold text-text">Your next step</h2>
-            </div>
-            <p className="mt-3 text-sm leading-6 text-muted">
-              {recs.length > 0
-                ? "A learning recommendation is ready based on your progress."
-                : "Build a steady study routine with practice and examinations."}
-            </p>
-            <Button to="/student/progress" variant="secondary" className="mt-4 w-full justify-between">
-              View learning progress <ArrowRight size={17} aria-hidden />
-            </Button>
-          </div>
-        </div>
-      </section>
+      <div className="flex justify-end">
+        <StudentIdentity profile={profile} placement={placement} />
+      </div>
 
       {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-bad">{error}</p>}
 
