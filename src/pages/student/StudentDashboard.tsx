@@ -37,9 +37,9 @@ function StudentIdentity({ profile, placement }: { profile: MyProfile | null; pl
       {photo ? (
         <ProfileRing src={photo} alt="Profile photo" size={92} />
       ) : (
-        <div aria-hidden className="grid h-[92px] w-[92px] shrink-0 place-items-center rounded-full border-4 border-double border-gray-900 bg-white text-2xl font-bold text-text shadow-[0_0_0_3px_#e11d48]">
-          {initials}
-        </div>
+        <span aria-hidden className="profile-ring-spin inline-grid h-[92px] w-[92px] shrink-0 place-items-center rounded-full p-[4px]">
+          <span className="grid h-full w-full place-items-center rounded-full border-[3px] border-white bg-white text-2xl font-bold text-text">{initials}</span>
+        </span>
       )}
       <div className="min-w-0">
         <p className="truncate font-display font-bold text-text">{name}</p>
