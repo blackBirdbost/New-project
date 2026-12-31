@@ -33,7 +33,7 @@ export default function StudentLayout() {
           </div>
 
           <div className="hidden md:block">
-            <h1 className="text-sm font-bold text-ink">
+            <h1 className="text-sm font-bold text-text">
               Student Dashboard
             </h1>
           </div>
