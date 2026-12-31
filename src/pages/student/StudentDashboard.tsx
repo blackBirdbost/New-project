@@ -8,8 +8,6 @@ import {
   ClipboardCheck,
   ClipboardList,
   GraduationCap,
-  Play,
-  Sparkles,
   Target,
   type LucideIcon,
 } from "lucide-react";
@@ -35,11 +33,11 @@ function StudentIdentity({ profile, placement }: { profile: MyProfile | null; pl
   ].filter(Boolean);
 
   return (
-    <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
+    <div className="flex min-w-0 items-center gap-5 rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6">
       {photo ? (
-        <ProfileRing src={photo} alt="Profile photo" size={56} />
+        <ProfileRing src={photo} alt="Profile photo" size={92} />
       ) : (
-        <div aria-hidden className="grid h-14 w-14 shrink-0 place-items-center rounded-full border border-gray-200 bg-white text-lg font-bold text-text">
+        <div aria-hidden className="grid h-[92px] w-[92px] shrink-0 place-items-center rounded-full border-4 border-double border-gray-900 bg-white text-2xl font-bold text-text shadow-[0_0_0_3px_#e11d48]">
           {initials}
         </div>
       )}
@@ -104,31 +102,18 @@ export default function StudentDashboard() {
   return (
     <div className="mx-auto max-w-7xl space-y-8 lg:space-y-9">
       <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.72fr)] lg:items-stretch">
-        <div className="rounded-3xl border border-line bg-white px-5 py-6 shadow-sm sm:px-8 sm:py-8">
-          <div aria-hidden className="pointer-events-none absolute -right-12 -top-16 -z-10 h-56 w-56 rounded-full border-[28px] border-white/10" />
-          <div aria-hidden className="pointer-events-none absolute -bottom-24 right-24 -z-10 h-48 w-48 rounded-full bg-white/5" />
-          <div className="flex items-center gap-2 text-sm font-bold text-ink">
-            <Sparkles size={17} aria-hidden />
-            YOUR LEARNING SPACE
-          </div>
-          <h1 className="mt-3 max-w-2xl font-display text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
+        <div className="flex flex-col justify-center py-2">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">YOUR LEARNING SPACE</p>
+          <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
             {firstName ? `Welcome back, ${firstName}!` : "Welcome back!"}
           </h1>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-muted sm:text-base">
-            Small steps every day lead to big results. Pick up where you left off and keep preparing for success.
+          <p className="mt-2 max-w-xl text-sm leading-6 text-muted sm:text-base">
+            Small steps every day lead to big results. Keep building your learning journey.
           </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Button to="/student/training" className="border border-ink bg-ink text-white shadow-sm hover:bg-ink-dark hover:text-white">
-              <Play size={17} fill="currentColor" aria-hidden /> Start practicing
-            </Button>
-            <Button to="/student/examinations" variant="secondary">
-              Explore exams <ArrowRight size={17} aria-hidden />
-            </Button>
-          </div>
         </div>
         <div className="flex flex-col gap-3">
           <StudentIdentity profile={profile} placement={placement} />
-          <div className="flex flex-1 flex-col justify-between rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
+          <div className="flex flex-1 flex-col justify-between rounded-2xl border border-line bg-white p-4 sm:p-5">
             <div className="flex items-center gap-2 text-muted">
               <Target size={20} aria-hidden />
               <h2 className="font-display font-bold text-text">Your next step</h2>
