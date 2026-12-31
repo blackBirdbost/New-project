@@ -49,7 +49,7 @@ function StudentIdentity({ profile, placement }: { profile: MyProfile | null; pl
           {details.length ? details.join(" · ") : "Complete your profile"}
         </p>
       </div>
-      <GraduationCap className="ml-auto hidden shrink-0 text-ink sm:block" size={22} aria-hidden />
+      <GraduationCap className="ml-auto hidden shrink-0 text-muted sm:block" size={22} aria-hidden />
     </div>
   );
 }
