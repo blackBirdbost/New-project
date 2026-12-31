@@ -33,7 +33,7 @@ export default function StudentLayout() {
           </div>
 
           <div className="hidden md:block">
-            <h1 className="text-sm font-semibold text-ink">
+            <h1 className="text-sm font-bold text-ink">
               Student Dashboard
             </h1>
           </div>
@@ -57,7 +57,7 @@ export default function StudentLayout() {
             end={to === "/student"}
             className={({ isActive }) =>
               `flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${
-                isActive ? "text-ink" : "text-muted hover:text-ink"
+                isActive ? "text-ink font-extrabold" : "text-muted hover:text-ink"
               }`
             }
           >
