@@ -54,8 +54,12 @@ export default function StudentResultsPage() {
   }, []);
 
   return (
-    <div className="space-y-6">
-      <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-ink">Your progress</p><h1 className="mt-1 text-3xl font-bold">My results</h1><p className="mt-1 text-sm text-muted">Review your examination scores and feedback.</p></div>
+    <div className="space-y-7">
+      <header className="space-y-2 border-b border-line pb-5">
+        <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">Your progress</p>
+        <h1 className="text-3xl font-extrabold tracking-tight text-text sm:text-4xl">My results</h1>
+        <p className="max-w-2xl text-sm leading-6 text-muted">Review your examination scores and feedback.</p>
+      </header>
       {justSubmitted && <p role="status" className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-semibold text-ok">Your examination was submitted.</p>}
       {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-bad">{error}</p>}
       {loading && <Spinner label="Loading results" />}
