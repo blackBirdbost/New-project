@@ -32,11 +32,11 @@ function StudentIdentity({ profile, placement }: { profile: MyProfile | null; pl
   ].filter(Boolean);
 
   return (
-    <div className="flex min-w-0 items-center gap-5 rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6">
+    <div className="flex min-w-0 items-center gap-5 w-full max-w-2xl justify-center rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6">
       {photo ? (
-        <ProfileRing src={photo} alt="Profile photo" size={92} />
+        <ProfileRing src={photo} alt="Profile photo" size={120} />
       ) : (
-        <span aria-hidden className="profile-ring-spin inline-grid h-[92px] w-[92px] shrink-0 place-items-center rounded-full p-[4px]">
+        <span aria-hidden className="profile-ring-spin inline-grid h-[120px] w-[120px] shrink-0 place-items-center rounded-full p-[4px]">
           <span className="grid h-full w-full place-items-center rounded-full border-[3px] border-white bg-white text-2xl font-bold text-text">{initials}</span>
         </span>
       )}
@@ -99,7 +99,7 @@ export default function StudentDashboard() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-8 lg:space-y-9">
-      <div className="flex justify-start">
+      <div className="flex justify-center">
         <StudentIdentity profile={profile} placement={placement} />
       </div>
 
