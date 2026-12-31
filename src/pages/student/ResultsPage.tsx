@@ -70,7 +70,7 @@ export default function StudentResultsPage() {
           return (
             <Card key={r.attempt_id} className="space-y-4">
               <div className="flex items-start gap-3">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-ink-tint text-ink">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-line bg-white text-muted">
                   <Check size={16} strokeWidth={3} aria-label="Exam taken" />
                 </span>
                 <div className="min-w-0 flex-1">
@@ -100,7 +100,7 @@ export default function StudentResultsPage() {
               </div>
 
               {r.can_review
-                ? <Link to={`/student/results/${r.attempt_id}`} className="flex min-h-[46px] items-center justify-center rounded-xl bg-ink-tint font-semibold text-ink transition-colors hover:bg-ink hover:text-white">Review answers</Link>
+                ? <Link to={`/student/results/${r.attempt_id}`} className="flex min-h-[46px] items-center justify-center rounded-xl bg-ink px-4 font-semibold text-white transition-colors hover:bg-ink-dark">Review answers</Link>
                 : <p className="text-sm text-muted">Answers can be reviewed after the examination window ends or all attempts are used.</p>}
             </Card>
           );
