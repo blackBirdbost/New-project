@@ -42,29 +42,35 @@ export default function SidebarNav({
       end={to === "/student" || to === "/admin"}
       onClick={onNavigate}
       className={({ isActive }) =>
-        `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold min-h-[44px] ${isActive ? "bg-ink text-white" : "text-text hover:bg-ink-tint"}`
+        `group flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition-colors duration-150 min-h-[46px] ${
+          isActive
+            ? "bg-ink text-white shadow-sm"
+            : "text-muted hover:bg-ink-tint hover:text-ink"
+        }`
       }
     >
-      <Icon size={18} aria-hidden /> {label}
+      <Icon size={19} aria-hidden className="shrink-0" />
+      <span>{label}</span>
     </NavLink>
   );
 
   return (
-    <nav className="flex flex-col gap-1 p-3" aria-label="Main">
+    <nav className="flex flex-col gap-1 px-3 py-4" aria-label="Main">
       {grouped
         ? order.map((group) => {
             const members = items.filter((item) => groupOf(item.label) === group);
             if (members.length === 0) return null;
             return (
-              <div key={group} className="flex flex-col gap-1">
-                <p className="px-3 pt-3 text-xs font-semibold text-muted">{group}</p>
+              <div key={group} className="mb-2 flex flex-col gap-1">
+                <p className="px-3 pb-1 pt-3 text-[10px] font-bold uppercase tracking-[0.14em] text-muted/80">{group}</p>
                 {members.map(renderItem)}
               </div>
             );
           })
         : items.map(renderItem)}
-      <button onClick={logout} className="mt-3 flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-muted hover:bg-ink-tint min-h-[44px]">
-        <LogOut size={18} aria-hidden /> Log out
+      <div className="my-2 border-t border-line" />
+      <button onClick={logout} className="mt-1 flex min-h-[46px] items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-muted transition-colors hover:bg-red-50 hover:text-bad">
+        <LogOut size={19} aria-hidden /> Log out
       </button>
     </nav>
   );
