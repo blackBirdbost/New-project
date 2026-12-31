@@ -149,8 +149,12 @@ export default function StudentExaminationsPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-ink">Exam centre</p><h1 className="mt-1 text-3xl font-bold">Examinations</h1><p className="mt-1 text-sm text-muted">Check your exam schedule, requirements and attempts.</p></div>
+    <div className="space-y-7">
+      <header className="space-y-2 border-b border-line pb-5">
+        <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">Exam centre</p>
+        <h1 className="text-3xl font-extrabold tracking-tight text-text sm:text-4xl">Examinations</h1>
+        <p className="max-w-2xl text-sm leading-6 text-muted">Check your exam schedule, requirements and attempts.</p>
+      </header>
 
       {error && (
         <p
