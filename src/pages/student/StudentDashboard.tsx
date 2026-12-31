@@ -1,4 +1,3 @@
-import ProfileRing from "@/components/ProfileRing";
 import { useEffect, useState } from "react";
 import { Award, ClipboardCheck, ClipboardList, TrendingUp, type LucideIcon } from "lucide-react";
 import Badge from "@/components/ui/Badge";
@@ -11,6 +10,27 @@ import Recommendations from "@/modules/progress/Recommendations";
 import { getRecommendations, getSummary, type Recommendation, type Summary } from "@/modules/progress/progressService";
 import { getMyProfile, photoUrl, type MyPlacement, type MyProfile } from "@/modules/profile/profileService";
 import { historyChapter, historyTitle, listHistory, modeInfo, type HistoryRow } from "@/modules/training/trainingService";
+
+const PHOTO_SIZE = 176;
+
+// Photo inside a black, white, and red ring, matching the emblem style.
+function PhotoRing({ src, alt, size }: { src: string; alt: string; size: number }) {
+  return (
+    <div
+      className="rounded-full p-[6px] shadow-md"
+      style={{
+        width: size,
+        height: size,
+        background:
+          "conic-gradient(#111111 0deg 120deg, #ffffff 120deg 170deg, #d71920 170deg 290deg, #ffffff 290deg 340deg, #111111 340deg 360deg)",
+      }}
+    >
+      <div className="h-full w-full overflow-hidden rounded-full bg-white">
+        <img src={src} alt={alt} className="h-full w-full object-cover" />
+      </div>
+    </div>
+  );
+}
 
 // Circle photo, with the student's name written horizontally underneath.
 function ProfileCard({ profile, placement }: { profile: MyProfile | null; placement: MyPlacement }) {
@@ -26,19 +46,20 @@ function ProfileCard({ profile, placement }: { profile: MyProfile | null; placem
   ].filter(Boolean);
 
   return (
-    <div className="flex flex-col items-center rounded-2xl border border-line bg-white p-6 text-center">
+    <div className="flex flex-col items-center rounded-2xl border border-line bg-white px-6 py-8 text-center">
       {photo ? (
-        <ProfileRing src={photo} alt="Profile photo" />
+        <PhotoRing src={photo} alt="Profile photo" size={PHOTO_SIZE} />
       ) : (
         <div
           aria-hidden
-          className="grid h-32 w-32 place-items-center rounded-full bg-ink-tint text-3xl font-bold text-ink ring-4 ring-page"
+          className="grid place-items-center rounded-full bg-ink-tint text-4xl font-bold text-ink ring-4 ring-page"
+          style={{ width: PHOTO_SIZE, height: PHOTO_SIZE }}
         >
           {initials}
         </div>
       )}
 
-      <p className="mt-4 w-full break-words font-display text-xl font-bold text-text">{name}</p>
+      <p className="mt-6 w-full break-words font-display text-xl font-bold text-text">{name}</p>
       <p className="mt-1 text-sm text-muted">
         {details.length > 0 ? details.join(" · ") : "Profile not complete"}
       </p>
