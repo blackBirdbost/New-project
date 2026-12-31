@@ -1,17 +1,19 @@
 export default function ProfileRing({ src, alt, size = 128 }: { src: string; alt: string; size?: number }) {
   return (
     <span
-      className="relative inline-grid shrink-0 place-items-center rounded-full border border-gray-200 bg-white p-1 shadow-sm"
+      className="profile-ring-spin relative inline-grid shrink-0 place-items-center rounded-full p-[4px]"
       style={{ width: size, height: size }}
     >
-      <img
-        src={src}
-        alt={alt}
-        width={size - 8}
-        height={size - 8}
-        className="h-full w-full rounded-full bg-white object-cover"
-        style={{ width: size - 10, height: size - 10 }}
-      />
+      <span className="grid h-full w-full place-items-center rounded-full bg-white p-[3px]">
+        <img
+          src={src}
+          alt={alt}
+          width={size - 14}
+          height={size - 14}
+          className="h-full w-full rounded-full border border-gray-200 bg-white object-cover"
+          style={{ width: size - 14, height: size - 14 }}
+        />
+      </span>
     </span>
   );
 }
