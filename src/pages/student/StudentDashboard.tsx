@@ -11,24 +11,69 @@ import { getRecommendations, getSummary, type Recommendation, type Summary } fro
 import { getMyProfile, photoUrl, type MyPlacement, type MyProfile } from "@/modules/profile/profileService";
 import { historyChapter, historyTitle, listHistory, modeInfo, type HistoryRow } from "@/modules/training/trainingService";
 
-const PHOTO_SIZE = 176;
+const PHOTO_SIZE = 184;
 
-// Photo inside a black, white, and red ring, matching the emblem style.
-function PhotoRing({ src, alt, size }: { src: string; alt: string; size: number }) {
+const ringCss = `
+@keyframes prSpin { to { transform: rotate(360deg); } }
+@keyframes prGlow {
+  0%, 100% {
+    filter: drop-shadow(0 0 5px rgba(215, 25, 32, 0.55)) drop-shadow(0 0 4px rgba(255, 255, 255, 0.7));
+  }
+  50% {
+    filter: drop-shadow(0 0 16px rgba(215, 25, 32, 0.9)) drop-shadow(0 0 10px rgba(255, 255, 255, 0.95));
+  }
+}
+.pr-wrap {
+  position: relative;
+  border-radius: 9999px;
+  animation: prGlow 2.6s ease-in-out infinite;
+}
+.pr-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: conic-gradient(
+    #111111 0deg 100deg,
+    #ffffff 100deg 135deg,
+    #d71920 135deg 245deg,
+    #ffffff 245deg 280deg,
+    #111111 280deg 360deg
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 10px), #000 calc(100% - 9px));
+          mask: radial-gradient(farthest-side, transparent calc(100% - 10px), #000 calc(100% - 9px));
+  animation: prSpin 4s linear infinite;
+}
+.pr-photo {
+  position: absolute;
+  inset: 10px;
+  border-radius: 9999px;
+  overflow: hidden;
+  background: #ffffff;
+  display: grid;
+  place-items: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pr-wrap, .pr-ring { animation: none; }
+}
+`;
+
+// Photo inside a moving black, white, and red ring with a pulsing glow.
+// Without a photo, the student's initials appear inside the same ring.
+function PhotoRing({ src, alt, initials, size }: { src?: string; alt: string; initials: string; size: number }) {
   return (
-    <div
-      className="rounded-full p-[6px] shadow-md"
-      style={{
-        width: size,
-        height: size,
-        background:
-          "conic-gradient(#111111 0deg 120deg, #ffffff 120deg 170deg, #d71920 170deg 290deg, #ffffff 290deg 340deg, #111111 340deg 360deg)",
-      }}
-    >
-      <div className="h-full w-full overflow-hidden rounded-full bg-white">
-        <img src={src} alt={alt} className="h-full w-full object-cover" />
+    <>
+      <style>{ringCss}</style>
+      <div className="pr-wrap" style={{ width: size, height: size }}>
+        <span className="pr-ring" aria-hidden />
+        <div className="pr-photo">
+          {src ? (
+            <img src={src} alt={alt} className="h-full w-full object-cover" />
+          ) : (
+            <span aria-hidden className="text-4xl font-bold text-ink">{initials}</span>
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -46,21 +91,13 @@ function ProfileCard({ profile, placement }: { profile: MyProfile | null; placem
   ].filter(Boolean);
 
   return (
-    <div className="flex flex-col items-center rounded-2xl border border-line bg-white px-6 py-8 text-center">
-      {photo ? (
-        <PhotoRing src={photo} alt="Profile photo" size={PHOTO_SIZE} />
-      ) : (
-        <div
-          aria-hidden
-          className="grid place-items-center rounded-full bg-ink-tint text-4xl font-bold text-ink ring-4 ring-page"
-          style={{ width: PHOTO_SIZE, height: PHOTO_SIZE }}
-        >
-          {initials}
-        </div>
-      )}
+    <div className="flex flex-col items-center rounded-2xl border-2 border-[#059669] bg-white px-6 py-8 text-center shadow-sm">
+      <PhotoRing src={photo ?? undefined} alt="Profile photo" initials={initials} size={PHOTO_SIZE} />
 
-      <p className="mt-6 w-full break-words font-display text-xl font-bold text-text">{name}</p>
-      <p className="mt-1 text-sm text-muted">
+      <p className="mt-7 w-full break-words font-display text-2xl font-extrabold uppercase tracking-wide text-slate-900 sm:text-3xl">
+        {name}
+      </p>
+      <p className="mt-2 text-sm text-muted">
         {details.length > 0 ? details.join(" · ") : "Profile not complete"}
       </p>
     </div>
