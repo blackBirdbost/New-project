@@ -3,13 +3,23 @@
 @tailwind utilities;
 
 @layer base {
-  html { scroll-behavior: smooth; }
-  body { @apply bg-page font-sans text-text antialiased; }
+  html { scroll-behavior: smooth; background: #F5F8F6; }
+  body { @apply bg-page font-sans text-text antialiased; min-width: 320px; }
   h1, h2, h3 { @apply font-display tracking-tight; }
-  :focus-visible { @apply outline-2 outline-offset-2 outline-ink; }
+  button, a { -webkit-tap-highlight-color: transparent; }
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    @apply outline-2 outline-offset-2 outline-ink;
+  }
+  ::selection { background: #D7F0E0; color: #123D27; }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
-    * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  }
+}
+
+@layer components {
+  .app-panel {
+    @apply rounded-2xl border border-line bg-white shadow-soft;
   }
 }
 
