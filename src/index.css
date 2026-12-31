@@ -23,7 +23,7 @@
 }
 .profile-ring-spin {
   background: conic-gradient(from 0deg, #e11d48 0deg 115deg, #ffffff 115deg 235deg, #171717 235deg 315deg, #e11d48 315deg 360deg);
-  animation: profile-ring-rotate 12s linear infinite;
+  animation: profile-ring-rotate 3s linear infinite;
   box-shadow: 0 0 0 1px rgba(23, 23, 23, 0.18), 0 3px 12px rgba(225, 29, 72, 0.16);
 }
 @media (prefers-reduced-motion: reduce) {
