@@ -39,7 +39,7 @@ function StudentIdentity({ profile, placement }: { profile: MyProfile | null; pl
       {photo ? (
         <ProfileRing src={photo} alt="Profile photo" />
       ) : (
-        <div aria-hidden className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-ink-tint text-lg font-bold text-ink ring-2 ring-white">
+        <div aria-hidden className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-gray-100 text-lg font-bold text-text ring-2 ring-white">
           {initials}
         </div>
       )}
@@ -57,7 +57,7 @@ function StudentIdentity({ profile, placement }: { profile: MyProfile | null; pl
 function StatTile({ label, value, Icon, hint }: { label: string; value: string; Icon: LucideIcon; hint: string }) {
   return (
     <div className="flex min-h-32 items-start gap-3 rounded-2xl border border-line bg-white p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
-      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-ink-tint text-ink">
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gray-100 text-muted">
         <Icon size={21} aria-hidden />
       </span>
       <div className="min-w-0">
@@ -93,7 +93,7 @@ export default function StudentDashboard() {
   }, []);
 
   const overall = summary?.overall;
-  const firstName = profile?.full_name?.trim().split(/\s+/)[0] || "there";
+  const firstName = profile?.full_name?.trim().split(/\s+/)[0];
   const tiles = [
     { label: "Practice sessions", value: overall ? String(overall.training_sessions) : "—", hint: "Keep your momentum", Icon: ClipboardList },
     { label: "Exams completed", value: overall ? String(overall.exams_completed) : "—", hint: "Every attempt counts", Icon: ClipboardCheck },
@@ -104,24 +104,24 @@ export default function StudentDashboard() {
   return (
     <div className="mx-auto max-w-7xl space-y-6 lg:space-y-7">
       <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.72fr)] lg:items-stretch">
-        <div className="relative isolate overflow-hidden rounded-3xl bg-ink px-5 py-6 text-white shadow-md sm:px-8 sm:py-8">
+        <div className="rounded-3xl border border-line bg-white px-5 py-6 shadow-sm sm:px-8 sm:py-8">
           <div aria-hidden className="pointer-events-none absolute -right-12 -top-16 -z-10 h-56 w-56 rounded-full border-[28px] border-white/10" />
           <div aria-hidden className="pointer-events-none absolute -bottom-24 right-24 -z-10 h-48 w-48 rounded-full bg-white/5" />
-          <div className="flex items-center gap-2 text-sm font-semibold text-white/80">
+          <div className="flex items-center gap-2 text-sm font-bold text-ink">
             <Sparkles size={17} aria-hidden />
             YOUR LEARNING SPACE
           </div>
           <h1 className="mt-3 max-w-2xl font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
             Welcome back, {firstName}!
           </h1>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-white/85 sm:text-base">
+          <p className="mt-3 max-w-xl text-sm leading-6 text-muted sm:text-base">
             Small steps every day lead to big results. Pick up where you left off and keep preparing for success.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Button to="/student/training" className="border border-white bg-white text-ink shadow-sm hover:bg-green-50 hover:text-ink">
+            <Button to="/student/training" className="border border-ink bg-ink text-white shadow-sm hover:bg-ink-dark hover:text-white">
               <Play size={17} fill="currentColor" aria-hidden /> Start practicing
             </Button>
-            <Button to="/student/examinations" variant="secondary" className="border-white/70 bg-transparent text-white hover:bg-white/10 hover:text-white">
+            <Button to="/student/examinations" variant="secondary">
               Explore exams <ArrowRight size={17} aria-hidden />
             </Button>
           </div>
@@ -129,7 +129,7 @@ export default function StudentDashboard() {
         <div className="flex flex-col gap-3">
           <StudentIdentity profile={profile} placement={placement} />
           <div className="flex flex-1 flex-col justify-between rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
-            <div className="flex items-center gap-2 text-ink">
+            <div className="flex items-center gap-2 text-muted">
               <Target size={20} aria-hidden />
               <h2 className="font-display font-bold text-text">Your next step</h2>
             </div>
@@ -178,7 +178,7 @@ export default function StudentDashboard() {
           ) : (
             <div className="rounded-2xl border border-line bg-white p-5 shadow-sm">
               <div className="flex items-center gap-3">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-ink-tint text-ink"><BookOpen size={20} aria-hidden /></span>
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-gray-100 text-muted"><BookOpen size={20} aria-hidden /></span>
                 <div>
                   <p className="font-semibold text-text">Your study journey starts here</p>
                   <p className="mt-1 text-sm text-muted">Practice regularly to unlock progress recommendations.</p>
@@ -204,7 +204,7 @@ export default function StudentDashboard() {
             )}
             {recent.map((item) => (
               <div key={item.id} className="flex items-center gap-3 rounded-xl border border-line/80 p-3">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-ink-tint text-ink">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gray-100 text-muted">
                   <BookOpen size={19} aria-hidden />
                 </span>
                 <div className="min-w-0 flex-1">
