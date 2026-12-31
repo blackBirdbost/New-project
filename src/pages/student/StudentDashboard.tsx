@@ -111,9 +111,7 @@ export default function StudentDashboard() {
             <Sparkles size={17} aria-hidden />
             YOUR LEARNING SPACE
           </div>
-          <h1 className="mt-3 max-w-2xl font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
-            Welcome back, {firstName}!
-          </h1>
+          <h1 className="mt-3 max-w-2xl font-display text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">\n            {firstName ? `Welcome back, ${firstName}!` : "Welcome back!"}\n          </h1>
           <p className="mt-3 max-w-xl text-sm leading-6 text-muted sm:text-base">
             Small steps every day lead to big results. Pick up where you left off and keep preparing for success.
           </p>
@@ -168,7 +166,7 @@ export default function StudentDashboard() {
         <section className="min-w-0 space-y-3">
           <div className="flex items-end justify-between gap-3">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-ink">Personalized for you</p>
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">Personalized for you</p>
               <h2 className="mt-1 font-display text-xl font-extrabold text-text">Recommended next steps</h2>
             </div>
             <Button to="/student/progress" variant="ghost" className="shrink-0 px-2">All progress <ArrowRight size={16} aria-hidden /></Button>
@@ -192,7 +190,7 @@ export default function StudentDashboard() {
         <section className="min-w-0 space-y-3">
           <div className="flex items-end justify-between gap-3">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-ink">Keep going</p>
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">Keep going</p>
               <h2 className="mt-1 font-display text-xl font-extrabold text-text">Recent activity</h2>
             </div>
             <Button to="/student/training" variant="ghost" className="shrink-0 px-2">Practice <ArrowRight size={16} aria-hidden /></Button>
