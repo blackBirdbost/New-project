@@ -8,7 +8,6 @@ import {
   ClipboardCheck,
   ClipboardList,
   GraduationCap,
-  Target,
   type LucideIcon,
 } from "lucide-react";
 import Badge from "@/components/ui/Badge";
@@ -91,7 +90,6 @@ export default function StudentDashboard() {
   }, []);
 
   const overall = summary?.overall;
-  const firstName = profile?.full_name?.trim().split(/\s+/)[0];
   const tiles = [
     { label: "Practice sessions", value: overall ? String(overall.training_sessions) : "—", hint: "Keep your momentum", Icon: ClipboardList },
     { label: "Exams completed", value: overall ? String(overall.exams_completed) : "—", hint: "Every attempt counts", Icon: ClipboardCheck },
