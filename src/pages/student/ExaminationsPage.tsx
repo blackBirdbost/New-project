@@ -232,7 +232,7 @@ export default function StudentExaminationsPage() {
                     Examination starts in
                   </p>
 
-                  <p className="mt-2 font-display text-xl font-bold tabular-nums text-ink sm:text-2xl">
+                  <p className="mt-2 font-display text-xl font-bold tabular-nums text-text sm:text-2xl">
                     {formatCountdown(startTime - now)}
                   </p>
 
