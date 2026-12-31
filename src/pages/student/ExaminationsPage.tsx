@@ -149,13 +149,13 @@ export default function StudentExaminationsPage() {
   };
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Examinations</h1>
+    <div className="space-y-6">
+      <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-ink">Exam centre</p><h1 className="mt-1 text-3xl font-bold">Examinations</h1><p className="mt-1 text-sm text-muted">Check your exam schedule, requirements and attempts.</p></div>
 
       {error && (
         <p
           role="alert"
-          className="rounded-lg bg-red-50 px-3 py-2 text-sm text-bad"
+          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-bad"
         >
           {error}
         </p>
@@ -182,9 +182,9 @@ export default function StudentExaminationsPage() {
           const isRunning = now >= startTime && now < endTime;
 
           return (
-            <Card key={e.id} className="space-y-3">
+            <Card key={e.id} className="space-y-4 rounded-2xl shadow-soft transition-shadow hover:shadow-md">
               <div>
-                <p className="font-display text-lg font-bold">
+                <p className="font-display text-xl font-bold">
                   {e.title}
                 </p>
 
@@ -199,7 +199,7 @@ export default function StudentExaminationsPage() {
                 )}
               </div>
 
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-xl bg-page p-4 text-sm">
                 <dt className="text-muted">Duration</dt>
                 <dd>{e.duration_minutes} minutes</dd>
 
@@ -223,7 +223,7 @@ export default function StudentExaminationsPage() {
 
               {/* Live examination countdown */}
               {isUpcoming && (
-                <div className="rounded-xl border border-line bg-surface p-4 text-center">
+                <div className="rounded-xl border border-ink/15 bg-ink-tint p-4 text-center">
                   <p className="text-xs font-semibold uppercase tracking-wider text-muted">
                     Examination starts in
                   </p>
@@ -240,7 +240,7 @@ export default function StudentExaminationsPage() {
 
               {/* Examination has reached its opening time */}
               {isRunning && (
-                <div className="rounded-xl border border-line bg-surface p-3 text-center">
+                <div className="rounded-xl border border-green-200 bg-green-50 p-3 text-center">
                   <p className="font-semibold text-ok">
                     EXAM STARTED
                   </p>
