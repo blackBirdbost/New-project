@@ -182,7 +182,7 @@ export default function StudentExaminationsPage() {
           const isRunning = now >= startTime && now < endTime;
 
           return (
-            <Card key={e.id} className="space-y-4 rounded-2xl shadow-soft transition-shadow hover:shadow-md">
+            <Card key={e.id} className="space-y-5 rounded-2xl border-line p-5 shadow-sm transition-shadow hover:shadow-md sm:p-6">
               <div>
                 <p className="font-display text-xl font-bold">
                   {e.title}
@@ -223,12 +223,12 @@ export default function StudentExaminationsPage() {
 
               {/* Live examination countdown */}
               {isUpcoming && (
-                <div className="rounded-xl border border-ink/15 bg-ink-tint p-4 text-center">
+                <div className="rounded-xl border border-line bg-white p-4 text-center">
                   <p className="text-xs font-semibold uppercase tracking-wider text-muted">
                     Examination starts in
                   </p>
 
-                  <p className="mt-2 font-display text-xl font-bold tabular-nums sm:text-2xl">
+                  <p className="mt-2 font-display text-xl font-bold tabular-nums text-ink sm:text-2xl">
                     {formatCountdown(startTime - now)}
                   </p>
 
@@ -240,8 +240,8 @@ export default function StudentExaminationsPage() {
 
               {/* Examination has reached its opening time */}
               {isRunning && (
-                <div className="rounded-xl border border-green-200 bg-green-50 p-3 text-center">
-                  <p className="font-semibold text-ok">
+                <div className="rounded-xl border border-line bg-white p-3 text-center">
+                  <p className="font-semibold text-ink">
                     EXAM STARTED
                   </p>
                 </div>
