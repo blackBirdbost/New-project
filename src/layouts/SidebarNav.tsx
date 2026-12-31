@@ -45,7 +45,7 @@ export default function SidebarNav({
         `group flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition-colors duration-150 min-h-[46px] ${
           isActive
             ? "bg-ink text-white shadow-sm"
-            : "text-muted hover:bg-ink-tint hover:text-ink"
+            : "text-muted hover:bg-gray-100 hover:text-ink"
         }`
       }
     >
