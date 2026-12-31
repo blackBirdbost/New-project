@@ -18,16 +18,16 @@ export default function StudentLayout() {
   const bottom = studentNav.filter((n) => studentBottomNav.includes(n.to));
 
   return (
-    <div className="min-h-screen md:flex">
-      <aside className="hidden w-72 shrink-0 border-r border-line bg-white shadow-soft md:sticky md:top-0 md:block md:h-screen md:overflow-y-auto">
-        <div className="flex h-24 items-center border-b border-line/70 px-5">
+    <div className="min-h-screen bg-white md:flex">
+      <aside className="hidden w-64 shrink-0 border-r border-line bg-white md:sticky md:top-0 md:block md:h-screen md:overflow-y-auto">
+        <div className="flex h-20 items-center border-b border-line px-5">
           <Brand size="lg" to="/student" />
         </div>
         <SidebarNav items={studentNav} />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b border-line bg-white/95 px-4 shadow-sm backdrop-blur md:px-8">
+        <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b border-line bg-white px-4 md:px-8">
           <div className="md:hidden">
             <Brand size="lg" to="/student" />
           </div>
@@ -41,13 +41,13 @@ export default function StudentLayout() {
           <NotificationBell />
         </header>
 
-        <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 pb-24 md:p-8 md:pb-8">
+        <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 pb-24 sm:p-6 md:p-8 md:pb-8">
           <Outlet />
         </main>
       </div>
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-white/95 shadow-[0_-8px_24px_rgba(20,75,43,0.07)] backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-white shadow-[0_-6px_20px_rgba(15,23,42,0.06)] md:hidden"
         aria-label="Quick navigation"
       >
         {bottom.map(({ to, icon: Icon }) => (
