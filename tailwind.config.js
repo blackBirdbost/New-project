@@ -4,13 +4,13 @@ export default {
   theme: {
     extend: {
       colors: {
-        ink: { DEFAULT: "#16834B", dark: "#10633A", tint: "#E7F5EC" },
+        ink: { DEFAULT: "#078A45", dark: "#056B35", tint: "#E8F7EE" },
         marker: "#F4D35E",
-        page: "#F5F8F6",
+        page: "#FFFFFF",
         text: "#17251D",
         muted: "#64746A",
         line: "#DCE8DF",
-        ok: "#16834B",
+        ok: "#078A45",
         bad: "#C2362F",
       },
       fontFamily: {
@@ -18,7 +18,7 @@ export default {
         sans: ['"Source Sans 3"', "ui-sans-serif", "system-ui", "sans-serif"],
       },
       boxShadow: {
-        soft: "0 8px 28px rgba(20, 75, 43, 0.07)",
+        soft: "0 8px 28px rgba(7, 138, 69, 0.10)",
       },
     },
   },
