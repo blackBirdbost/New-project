@@ -11,8 +11,8 @@ export default function AdminLayout() {
 
   return (
     <div className="min-h-screen md:flex">
-      <aside className="hidden w-72 shrink-0 border-r border-line bg-white md:block">
-        <div className="flex h-24 items-center px-5">
+      <aside className="hidden w-72 shrink-0 border-r border-line bg-white shadow-soft md:sticky md:top-0 md:block md:h-screen md:overflow-y-auto">
+        <div className="flex h-24 items-center border-b border-line/70 px-5">
           <Brand size="lg" to="/admin" />
         </div>
 
@@ -32,7 +32,7 @@ export default function AdminLayout() {
             onClick={() => setOpen(false)}
           />
 
-          <aside className="absolute left-0 top-0 h-full w-80 max-w-[88vw] overflow-y-auto bg-white">
+          <aside className="absolute left-0 top-0 h-full w-80 max-w-[88vw] overflow-y-auto border-r border-line bg-white shadow-2xl">
             <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-4">
               <Brand size="sm" to="/admin" />
 
@@ -56,7 +56,7 @@ export default function AdminLayout() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 items-center justify-between gap-2 border-b border-line bg-white px-3 md:px-8">
+        <header className="sticky top-0 z-10 flex h-16 items-center justify-between gap-2 border-b border-line bg-white/95 px-3 shadow-sm backdrop-blur md:px-8">
           <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
@@ -79,7 +79,7 @@ export default function AdminLayout() {
           <NotificationBell />
         </header>
 
-        <main className="flex-1 p-4 md:p-8">
+        <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 md:p-8">
           <Outlet />
         </main>
       </div>

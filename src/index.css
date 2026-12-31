@@ -3,13 +3,36 @@
 @tailwind utilities;
 
 @layer base {
-  html { scroll-behavior: smooth; }
-  body { @apply bg-page font-sans text-text antialiased; }
+  html { scroll-behavior: smooth; background: #FFFFFF; }
+  body { @apply bg-page font-sans text-text antialiased; min-width: 320px; }
   h1, h2, h3 { @apply font-display tracking-tight; }
-  :focus-visible { @apply outline-2 outline-offset-2 outline-ink; }
+  button, a { -webkit-tap-highlight-color: transparent; }
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    @apply outline-2 outline-offset-2 outline-ink;
+  }
+  ::selection { background: #CFF0DA; color: #064D29; }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
-    * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  }
+}
+
+@keyframes profile-ring-rotate {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.profile-ring-spin {
+  background: conic-gradient(from 0deg, #e11d48 0deg 115deg, #ffffff 115deg 235deg, #171717 235deg 315deg, #e11d48 315deg 360deg);
+  animation: profile-ring-rotate 12s linear infinite;
+  box-shadow: 0 0 0 1px rgba(23, 23, 23, 0.18), 0 3px 12px rgba(225, 29, 72, 0.16);
+}
+@media (prefers-reduced-motion: reduce) {
+  .profile-ring-spin { animation: none; }
+}
+
+@layer components {
+  .app-panel {
+    @apply rounded-2xl border border-line bg-white shadow-soft;
   }
 }
 

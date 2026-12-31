@@ -54,10 +54,14 @@ export default function StudentResultsPage() {
   }, []);
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold">My results</h1>
-      {justSubmitted && <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-ok">Your examination was submitted.</p>}
-      {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-bad">{error}</p>}
+    <div className="space-y-7">
+      <header className="space-y-2 border-b border-line pb-5">
+        <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">Your progress</p>
+        <h1 className="text-3xl font-extrabold tracking-tight text-text sm:text-4xl">My results</h1>
+        <p className="max-w-2xl text-sm leading-6 text-muted">Review your examination scores and feedback.</p>
+      </header>
+      {justSubmitted && <p role="status" className="rounded-xl border border-line bg-white px-4 py-3 text-sm font-semibold text-text">Your examination was submitted.</p>}
+      {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-bad">{error}</p>}
       {loading && <Spinner label="Loading results" />}
       {!loading && !error && results.length === 0 && (
         <EmptyState title="No results yet" description="Your examination results will appear here." action={<Button to="/student/examinations" variant="secondary">See examinations</Button>} />
@@ -70,7 +74,7 @@ export default function StudentResultsPage() {
           return (
             <Card key={r.attempt_id} className="space-y-4">
               <div className="flex items-start gap-3">
-                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-green-600 text-white">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-line bg-white text-muted">
                   <Check size={16} strokeWidth={3} aria-label="Exam taken" />
                 </span>
                 <div className="min-w-0 flex-1">
@@ -100,7 +104,7 @@ export default function StudentResultsPage() {
               </div>
 
               {r.can_review
-                ? <Link to={`/student/results/${r.attempt_id}`} className="flex min-h-[44px] items-center justify-center rounded-lg bg-ink-tint font-semibold text-ink">Review answers</Link>
+                ? <Link to={`/student/results/${r.attempt_id}`} className="flex min-h-[46px] items-center justify-center rounded-xl bg-ink px-4 font-semibold text-white transition-colors hover:bg-ink-dark">Review answers</Link>
                 : <p className="text-sm text-muted">Answers can be reviewed after the examination window ends or all attempts are used.</p>}
             </Card>
           );
