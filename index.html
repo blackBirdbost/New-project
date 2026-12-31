@@ -4,12 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Practice questions, sit secure exams and track your progress from Grade 9 to Grade 12." />
-    <meta name="theme-color" content="#111114" />
-
+    <meta name="theme-color" content="#16834B" />
     <title>Smart Exam Training</title>
-
     <script>
-      // Shows any startup error on the page, so a blank screen always explains itself.
       (function () {
         function show(msg) {
           var box = document.getElementById("startup-error");
@@ -30,12 +27,10 @@
         });
       })();
     </script>
-
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Aroon Accadamy" />
-
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet" />
@@ -47,7 +42,9 @@
     <script>
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", function () {
-          navigator.serviceWorker.register("/sw.js");
+          navigator.serviceWorker.register("/sw.js").catch(function (error) {
+            console.warn("Service worker registration failed:", error);
+          });
         });
       }
     </script>
