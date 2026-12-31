@@ -111,7 +111,9 @@ export default function StudentDashboard() {
             <Sparkles size={17} aria-hidden />
             YOUR LEARNING SPACE
           </div>
-          <h1 className="mt-3 max-w-2xl font-display text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">\n            {firstName ? `Welcome back, ${firstName}!` : "Welcome back!"}\n          </h1>
+          <h1 className="mt-3 max-w-2xl font-display text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
+            {firstName ? `Welcome back, ${firstName}!` : "Welcome back!"}
+          </h1>
           <p className="mt-3 max-w-xl text-sm leading-6 text-muted sm:text-base">
             Small steps every day lead to big results. Pick up where you left off and keep preparing for success.
           </p>
