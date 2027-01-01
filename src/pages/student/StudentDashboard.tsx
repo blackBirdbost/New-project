@@ -26,7 +26,7 @@ const ringCss = `
 .pr-wrap {
   position: relative;
   border-radius: 9999px;
-  animation: prGlow 2.6s ease-in-out infinite;
+  animation: prGlow 3.6s ease-in-out infinite;
 }
 .pr-ring {
   position: absolute;
@@ -41,7 +41,7 @@ const ringCss = `
   );
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 10px), #000 calc(100% - 9px));
           mask: radial-gradient(farthest-side, transparent calc(100% - 10px), #000 calc(100% - 9px));
-  animation: prSpin 4s linear infinite;
+  animation: prSpin 14s linear infinite;
 }
 .pr-photo {
   position: absolute;
@@ -57,7 +57,7 @@ const ringCss = `
 }
 `;
 
-// Photo inside a moving black, white, and red ring with a pulsing glow.
+// Photo inside a slowly turning black, white, and red ring with a soft pulsing glow.
 // Without a photo, the student's initials appear inside the same ring.
 function PhotoRing({ src, alt, initials, size }: { src?: string; alt: string; initials: string; size: number }) {
   return (
@@ -77,6 +77,56 @@ function PhotoRing({ src, alt, initials, size }: { src?: string; alt: string; in
   );
 }
 
+// Ethiopian flag: green, yellow, and red bands with a blue disc in the centre.
+function EthiopianFlag() {
+  return (
+    <svg viewBox="0 0 36 24" className="h-6 w-9 rounded-sm shadow-sm" aria-label="Ethiopian flag" role="img">
+      <rect width="36" height="8" fill="#078930" />
+      <rect y="8" width="36" height="8" fill="#FCDD09" />
+      <rect y="16" width="36" height="8" fill="#DA121A" />
+      <circle cx="18" cy="12" r="4.2" fill="#0F47AF" />
+      <polygon
+        points="18,8.9 18.9,11.5 21.6,11.5 19.4,13.1 20.2,15.7 18,14.1 15.8,15.7 16.6,13.1 14.4,11.5 17.1,11.5"
+        fill="#FCDD09"
+      />
+    </svg>
+  );
+}
+
+// Oromia regional flag (approximation): green, red, and white bands.
+function OromiaFlag() {
+  return (
+    <svg viewBox="0 0 36 24" className="h-6 w-9 rounded-sm shadow-sm" aria-label="Oromia regional flag" role="img">
+      <rect width="36" height="8" fill="#1A7F37" />
+      <rect y="8" width="36" height="8" fill="#FFFFFF" />
+      <rect y="16" width="36" height="8" fill="#D71920" />
+    </svg>
+  );
+}
+
+// Card with a mixed green, yellow, red, and black border, and a flag in each top corner.
+function BorderedCard({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="relative">
+      <div
+        className="rounded-2xl p-[2px] shadow-sm"
+        style={{
+          background:
+            "linear-gradient(120deg, #059669 0%, #FCDD09 25%, #DA121A 50%, #111111 75%, #059669 100%)",
+        }}
+      >
+        <div className="rounded-[14px] bg-white">{children}</div>
+      </div>
+      <div className="pointer-events-none absolute -top-3 left-4">
+        <OromiaFlag />
+      </div>
+      <div className="pointer-events-none absolute -top-3 right-4">
+        <EthiopianFlag />
+      </div>
+    </div>
+  );
+}
+
 // Circle photo, with the student's name written horizontally underneath.
 function ProfileCard({ profile, placement }: { profile: MyProfile | null; placement: MyPlacement }) {
   const name = profile?.full_name ?? "Student";
@@ -91,16 +141,18 @@ function ProfileCard({ profile, placement }: { profile: MyProfile | null; placem
   ].filter(Boolean);
 
   return (
-    <div className="flex flex-col items-center rounded-2xl border-2 border-[#059669] bg-white px-6 py-8 text-center shadow-sm">
-      <PhotoRing src={photo ?? undefined} alt="Profile photo" initials={initials} size={PHOTO_SIZE} />
+    <BorderedCard>
+      <div className="flex flex-col items-center px-6 py-8 text-center">
+        <PhotoRing src={photo ?? undefined} alt="Profile photo" initials={initials} size={PHOTO_SIZE} />
 
-      <p className="mt-7 w-full break-words font-display text-2xl font-extrabold uppercase tracking-wide text-slate-900 sm:text-3xl">
-        {name}
-      </p>
-      <p className="mt-2 text-sm text-muted">
-        {details.length > 0 ? details.join(" · ") : "Profile not complete"}
-      </p>
-    </div>
+        <p className="mt-7 w-full break-words font-display text-2xl font-extrabold uppercase tracking-wide text-slate-900 sm:text-3xl">
+          {name}
+        </p>
+        <p className="mt-2 text-sm text-muted">
+          {details.length > 0 ? details.join(" · ") : "Profile not complete"}
+        </p>
+      </div>
+    </BorderedCard>
   );
 }
 
@@ -156,7 +208,7 @@ export default function StudentDashboard() {
   ];
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6 pt-3">
       <h1 className="text-2xl font-bold">Dashboard</h1>
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-bad">{error}</p>}
 
