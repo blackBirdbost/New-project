@@ -11,7 +11,7 @@ import { getRecommendations, getSummary, type Recommendation, type Summary } fro
 import { getMyProfile, photoUrl, type MyPlacement, type MyProfile } from "@/modules/profile/profileService";
 import { historyChapter, historyTitle, listHistory, modeInfo, type HistoryRow } from "@/modules/training/trainingService";
 
-const PHOTO_SIZE = 184;
+const PHOTO_SIZE = 220;
 
 const ringCss = `
 @keyframes prSpin { to { transform: rotate(360deg); } }
@@ -69,7 +69,7 @@ function PhotoRing({ src, alt, initials, size }: { src?: string; alt: string; in
           {src ? (
             <img src={src} alt={alt} className="h-full w-full object-cover" />
           ) : (
-            <span aria-hidden className="text-4xl font-bold text-ink">{initials}</span>
+            <span aria-hidden className="text-5xl font-bold text-ink">{initials}</span>
           )}
         </div>
       </div>
@@ -80,7 +80,7 @@ function PhotoRing({ src, alt, initials, size }: { src?: string; alt: string; in
 // Ethiopian flag: green, yellow, and red bands with a blue disc in the centre.
 function EthiopianFlag() {
   return (
-    <svg viewBox="0 0 36 24" className="h-6 w-9 rounded-sm shadow-sm" aria-label="Ethiopian flag" role="img">
+    <svg viewBox="0 0 36 24" className="h-9 w-14 rounded-sm shadow-md" aria-label="Ethiopian flag" role="img">
       <rect width="36" height="8" fill="#078930" />
       <rect y="8" width="36" height="8" fill="#FCDD09" />
       <rect y="16" width="36" height="8" fill="#DA121A" />
@@ -93,10 +93,10 @@ function EthiopianFlag() {
   );
 }
 
-// Oromia regional flag (approximation): green, red, and white bands.
+// Oromia regional flag (approximation): green, white, and red bands.
 function OromiaFlag() {
   return (
-    <svg viewBox="0 0 36 24" className="h-6 w-9 rounded-sm shadow-sm" aria-label="Oromia regional flag" role="img">
+    <svg viewBox="0 0 36 24" className="h-9 w-14 rounded-sm shadow-md" aria-label="Oromia regional flag" role="img">
       <rect width="36" height="8" fill="#1A7F37" />
       <rect y="8" width="36" height="8" fill="#FFFFFF" />
       <rect y="16" width="36" height="8" fill="#D71920" />
@@ -104,25 +104,17 @@ function OromiaFlag() {
   );
 }
 
-// Card with a mixed green, yellow, red, and black border, and a flag in each top corner.
-function BorderedCard({ children }: { children: React.ReactNode }) {
+// Plain white card with the two flags in its top corners.
+function FlagCard({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative">
-      <div
-        className="rounded-2xl p-[2px] shadow-sm"
-        style={{
-          background:
-            "linear-gradient(120deg, #059669 0%, #FCDD09 25%, #DA121A 50%, #111111 75%, #059669 100%)",
-        }}
-      >
-        <div className="rounded-[14px] bg-white">{children}</div>
-      </div>
-      <div className="pointer-events-none absolute -top-3 left-4">
+    <div className="relative rounded-2xl border border-line bg-white shadow-sm">
+      <div className="pointer-events-none absolute -top-4 left-4 z-10">
         <OromiaFlag />
       </div>
-      <div className="pointer-events-none absolute -top-3 right-4">
+      <div className="pointer-events-none absolute -top-4 right-4 z-10">
         <EthiopianFlag />
       </div>
+      {children}
     </div>
   );
 }
@@ -141,8 +133,8 @@ function ProfileCard({ profile, placement }: { profile: MyProfile | null; placem
   ].filter(Boolean);
 
   return (
-    <BorderedCard>
-      <div className="flex flex-col items-center px-6 py-8 text-center">
+    <FlagCard>
+      <div className="flex flex-col items-center px-6 pb-8 pt-10 text-center">
         <PhotoRing src={photo ?? undefined} alt="Profile photo" initials={initials} size={PHOTO_SIZE} />
 
         <p className="mt-7 w-full break-words font-display text-2xl font-extrabold uppercase tracking-wide text-slate-900 sm:text-3xl">
@@ -152,7 +144,7 @@ function ProfileCard({ profile, placement }: { profile: MyProfile | null; placem
           {details.length > 0 ? details.join(" · ") : "Profile not complete"}
         </p>
       </div>
-    </BorderedCard>
+    </FlagCard>
   );
 }
 
@@ -208,7 +200,7 @@ export default function StudentDashboard() {
   ];
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 pt-3">
+    <div className="mx-auto max-w-3xl space-y-6 pt-4">
       <h1 className="text-2xl font-bold">Dashboard</h1>
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-bad">{error}</p>}
 
