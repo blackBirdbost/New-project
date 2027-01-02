@@ -11,110 +11,27 @@ import { getRecommendations, getSummary, type Recommendation, type Summary } fro
 import { getMyProfile, photoUrl, type MyPlacement, type MyProfile } from "@/modules/profile/profileService";
 import { historyChapter, historyTitle, listHistory, modeInfo, type HistoryRow } from "@/modules/training/trainingService";
 
-const PHOTO_SIZE = 220;
+const PHOTO_SIZE = 184;
 
-const ringCss = `
-@keyframes prSpin { to { transform: rotate(360deg); } }
-@keyframes prGlow {
-  0%, 100% {
-    filter: drop-shadow(0 0 5px rgba(215, 25, 32, 0.55)) drop-shadow(0 0 4px rgba(255, 255, 255, 0.7));
-  }
-  50% {
-    filter: drop-shadow(0 0 16px rgba(215, 25, 32, 0.9)) drop-shadow(0 0 10px rgba(255, 255, 255, 0.95));
-  }
-}
-.pr-wrap {
-  position: relative;
-  border-radius: 9999px;
-  animation: prGlow 3.6s ease-in-out infinite;
-}
-.pr-ring {
-  position: absolute;
-  inset: 0;
-  border-radius: 9999px;
-  background: conic-gradient(
-    #111111 0deg 100deg,
-    #ffffff 100deg 135deg,
-    #d71920 135deg 245deg,
-    #ffffff 245deg 280deg,
-    #111111 280deg 360deg
-  );
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 10px), #000 calc(100% - 9px));
-          mask: radial-gradient(farthest-side, transparent calc(100% - 10px), #000 calc(100% - 9px));
-  animation: prSpin 14s linear infinite;
-}
-.pr-photo {
-  position: absolute;
-  inset: 10px;
-  border-radius: 9999px;
-  overflow: hidden;
-  background: #ffffff;
-  display: grid;
-  place-items: center;
-}
-@media (prefers-reduced-motion: reduce) {
-  .pr-wrap, .pr-ring { animation: none; }
-}
-`;
-
-// Photo inside a slowly turning black, white, and red ring with a soft pulsing glow.
-// Without a photo, the student's initials appear inside the same ring.
+// Static ring in black, white, and red around the photo. No animation.
 function PhotoRing({ src, alt, initials, size }: { src?: string; alt: string; initials: string; size: number }) {
   return (
-    <>
-      <style>{ringCss}</style>
-      <div className="pr-wrap" style={{ width: size, height: size }}>
-        <span className="pr-ring" aria-hidden />
-        <div className="pr-photo">
-          {src ? (
-            <img src={src} alt={alt} className="h-full w-full object-cover" />
-          ) : (
-            <span aria-hidden className="text-5xl font-bold text-ink">{initials}</span>
-          )}
-        </div>
+    <div
+      className="rounded-full p-[6px] shadow-md"
+      style={{
+        width: size,
+        height: size,
+        background:
+          "conic-gradient(#111111 0deg 100deg, #ffffff 100deg 135deg, #d71920 135deg 245deg, #ffffff 245deg 280deg, #111111 280deg 360deg)",
+      }}
+    >
+      <div className="grid h-full w-full place-items-center overflow-hidden rounded-full bg-white">
+        {src ? (
+          <img src={src} alt={alt} className="h-full w-full object-cover" />
+        ) : (
+          <span aria-hidden className="text-4xl font-bold text-ink">{initials}</span>
+        )}
       </div>
-    </>
-  );
-}
-
-// Ethiopian flag: green, yellow, and red bands with a blue disc in the centre.
-function EthiopianFlag() {
-  return (
-    <svg viewBox="0 0 36 24" className="h-9 w-14 rounded-sm shadow-md" aria-label="Ethiopian flag" role="img">
-      <rect width="36" height="8" fill="#078930" />
-      <rect y="8" width="36" height="8" fill="#FCDD09" />
-      <rect y="16" width="36" height="8" fill="#DA121A" />
-      <circle cx="18" cy="12" r="4.2" fill="#0F47AF" />
-      <polygon
-        points="18,8.9 18.9,11.5 21.6,11.5 19.4,13.1 20.2,15.7 18,14.1 15.8,15.7 16.6,13.1 14.4,11.5 17.1,11.5"
-        fill="#FCDD09"
-      />
-    </svg>
-  );
-}
-
-// Oromia regional flag (approximation): green, white, and red bands.
-function OromiaFlag() {
-  return (
-    <svg viewBox="0 0 36 24" className="h-9 w-14 rounded-sm shadow-md" aria-label="Oromia regional flag" role="img">
-      <rect width="36" height="8" fill="#1A7F37" />
-      <rect y="8" width="36" height="8" fill="#FFFFFF" />
-      <rect y="16" width="36" height="8" fill="#D71920" />
-    </svg>
-  );
-}
-
-// Plain white card with the two flags in its top corners.
-function FlagCard({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="relative rounded-2xl border border-line bg-white shadow-sm">
-      <div className="pointer-events-none absolute -top-4 left-4 z-10">
-        <OromiaFlag />
-      </div>
-      <div className="pointer-events-none absolute -top-4 right-4 z-10">
-        <EthiopianFlag />
-      </div>
-      {children}
     </div>
   );
 }
@@ -133,18 +50,14 @@ function ProfileCard({ profile, placement }: { profile: MyProfile | null; placem
   ].filter(Boolean);
 
   return (
-    <FlagCard>
-      <div className="flex flex-col items-center px-6 pb-8 pt-10 text-center">
-        <PhotoRing src={photo ?? undefined} alt="Profile photo" initials={initials} size={PHOTO_SIZE} />
+    <div className="flex flex-col items-center rounded-2xl border border-line bg-white px-6 py-8 text-center">
+      <PhotoRing src={photo ?? undefined} alt="Profile photo" initials={initials} size={PHOTO_SIZE} />
 
-        <p className="mt-7 w-full break-words font-display text-2xl font-extrabold uppercase tracking-wide text-slate-900 sm:text-3xl">
-          {name}
-        </p>
-        <p className="mt-2 text-sm text-muted">
-          {details.length > 0 ? details.join(" · ") : "Profile not complete"}
-        </p>
-      </div>
-    </FlagCard>
+      <p className="mt-6 w-full break-words font-display text-xl font-bold text-text">{name}</p>
+      <p className="mt-1 text-sm text-muted">
+        {details.length > 0 ? details.join(" · ") : "Profile not complete"}
+      </p>
+    </div>
   );
 }
 
@@ -200,7 +113,7 @@ export default function StudentDashboard() {
   ];
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 pt-4">
+    <div className="mx-auto max-w-3xl space-y-6">
       <h1 className="text-2xl font-bold">Dashboard</h1>
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-bad">{error}</p>}
 
