@@ -47,7 +47,7 @@ export default function Brand({ size = "lg", to = "/" }: { size?: "sm" | "lg"; t
           </span>
           {big && (
             <span className="mt-1 inline-block rounded-full border border-line px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
-              Aroon Accadamy
+              Aroon Academy
             </span>
           )}
         </span>
